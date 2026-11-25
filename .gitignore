@@ -1,0 +1,10 @@
+build/
+managed_components/
+dependencies.lock
+sdkconfig
+sdkconfig.old
+.pio/
+__pycache__/
+sdkconfig.tab5
+sdkconfig.tab5.old
+dist/

@@ -1,0 +1,46 @@
+menu "M17 Client"
+
+    choice M17_BOARD
+        prompt "Target board"
+        default M17_BOARD_TAB5 if IDF_TARGET_ESP32P4
+        help
+            Selects the board support (pins, display, audio, storage).
+
+        config M17_BOARD_TAB5
+            bool "M5Stack Tab5"
+            depends on IDF_TARGET_ESP32P4
+    endchoice
+
+    config M17_USB_AUDIO
+        bool "USB audio headset on the USB-A host port"
+        depends on M17_BOARD_TAB5
+        default y
+        help
+            Drives a USB audio class (UAC 1.0) headset or sound card plugged
+            into the Tab5's USB-A port. While plugged in, its microphone
+            replaces the built-in ones and its output replaces the speaker;
+            each direction falls back on its own when the device is removed.
+
+    config M17_CALLSIGN
+        string "Default callsign"
+        default ""
+        help
+            Your amateur radio callsign, optionally with a suffix (N0CALL-7).
+            Can be changed at runtime with "set callsign <CALL>" (stored in NVS).
+
+    config M17_WIFI_SSID
+        string "Default Wi-Fi SSID"
+        default ""
+
+    config M17_WIFI_PASSWORD
+        string "Default Wi-Fi password"
+        default ""
+
+    config M17_HOSTFILE_URL
+        string "Reflector hostfile URL"
+        default "https://m17-project.github.io/hostfiles/M17Hosts.json"
+        help
+            JSON list of M17 reflectors (mrefd, URF, VEX), downloaded after
+            Wi-Fi connects to fill the reflector list.
+
+endmenu
