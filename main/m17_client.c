@@ -6,6 +6,7 @@
 #include "freertos/semphr.h"
 #include "freertos/stream_buffer.h"
 #include "freertos/task.h"
+#include "freertos/idf_additions.h"
 #include "codec2_c.h"
 #include "esp_log.h"
 #include "esp_random.h"
@@ -303,8 +304,10 @@ esp_err_t m17_client_init(void)
         q.fd = -1;
         return ESP_FAIL;
     }
-    if (xTaskCreate(net_task, "m17_net", CODEC_STACK, NULL, 18, NULL) != pdPASS ||
-        xTaskCreate(tx_task, "m17_tx", CODEC_STACK, NULL, 17, NULL) != pdPASS) {
+    // Codec 2 needs deep stacks; keep them in PSRAM so internal RAM is left for
+    // Wi-Fi, TLS and SD DMA. Neither task touches flash.
+    if (xTaskCreateWithCaps(net_task, "m17_net", CODEC_STACK, NULL, 18, NULL, MALLOC_CAP_SPIRAM) != pdPASS ||
+        xTaskCreateWithCaps(tx_task, "m17_tx", CODEC_STACK, NULL, 17, NULL, MALLOC_CAP_SPIRAM) != pdPASS) {
         return ESP_ERR_NO_MEM;
     }
     return ESP_OK;
