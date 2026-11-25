@@ -17,6 +17,9 @@ CONFIG_COMPILER_OPTIMIZATION_PERF=y
 
 CONFIG_FREERTOS_HZ=1000
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=16384
+# The web server needs 10 sockets of its own on top of the reflector link,
+# hostfile/QRZ TLS, SNTP and DNS.
+CONFIG_LWIP_MAX_SOCKETS=16
 
 # Wi-Fi lives on the ESP32-C6 coprocessor (ESP-Hosted over SDIO). We bring the
 # C6 out of reset ourselves through the XL9535 expander, so no auto-init.
