@@ -62,6 +62,17 @@ static esp_err_t xml_settings(const char **attributes, settings_t *settings)
     READ_SETTING(wifi_ssid);
     READ_SETTING(wifi_pass);
 #undef READ_SETTING
+    // Older backups predate QRZ: missing is fine, too long is not.
+#define READ_OPTIONAL(field) \
+    do { \
+        if (xml_copy_attribute(attributes, #field, settings->field, sizeof(settings->field)) < 0) \
+            return ESP_ERR_INVALID_ARG; \
+    } while (0)
+    settings->qrz_user[0] = settings->qrz_pass[0] = settings->qrz_key[0] = 0;
+    READ_OPTIONAL(qrz_user);
+    READ_OPTIONAL(qrz_pass);
+    READ_OPTIONAL(qrz_key);
+#undef READ_OPTIONAL
     if (!xml_u8(xml_attribute(attributes, "volume"), 100, &settings->volume) ||
         !xml_u8(xml_attribute(attributes, "mic_gain"), 42, &settings->mic_gain)) return ESP_ERR_INVALID_ARG;
     for (char *p = settings->callsign; *p; p++) *p = toupper((unsigned char)*p);

@@ -34,6 +34,9 @@ static lv_font_t lv_font_montserrat_28, lv_font_montserrat_36;
 #define LV_SYMBOL_REFRESH "[refresh]"
 #define LV_SYMBOL_AUDIO "[mic]"
 #define LV_SYMBOL_VOLUME_MAX "[speaker]"
+#define LV_SYMBOL_SD_CARD "[sd]"
+#define LV_SYMBOL_DOWNLOAD "[download]"
+#define LV_SYMBOL_FILE "[file]"
 
 enum {
     LV_FLEX_FLOW_ROW, LV_FLEX_FLOW_COLUMN, LV_FLEX_FLOW_ROW_WRAP, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_END,

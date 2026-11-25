@@ -4,6 +4,8 @@
 #include <string.h>
 #include <strings.h>
 #include <ctype.h>
+#include <dirent.h>
+#include <stdio.h>
 #include <sys/stat.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -20,6 +22,7 @@
 #include "file_store.h"
 #include "net_wifi.h"
 #include "onboard.h"
+#include "qrz.h"
 #include "sdcard.h"
 #include "server_list.h"
 #include "settings.h"
@@ -321,6 +324,9 @@ static esp_err_t backup_write(backup_write_cb_t write, void *ctx)
     WRITE_SETTING("callsign", g_settings.callsign);
     WRITE_SETTING("wifi_ssid", g_settings.wifi_ssid);
     WRITE_SETTING("wifi_pass", g_settings.wifi_pass);
+    WRITE_SETTING("qrz_user", g_settings.qrz_user);
+    WRITE_SETTING("qrz_pass", g_settings.qrz_pass);
+    WRITE_SETTING("qrz_key", g_settings.qrz_key);
     char number[8];
     snprintf(number, sizeof(number), "%u", g_settings.volume);
     WRITE_SETTING("volume", number);
@@ -404,6 +410,16 @@ static esp_err_t h_status(httpd_req_t *req)
 
     cJSON *acct = cJSON_AddObjectToObject(root, "account");
     cJSON_AddStringToObject(acct, "callsign", g_settings.callsign);
+
+    static const char *const QRZ_STATES[] = {"off", "waiting", "login", "ok", "failed"};
+    cJSON *qrz = cJSON_AddObjectToObject(root, "qrz");
+    char qrz_err[96];
+    qrz_error(qrz_err, sizeof(qrz_err));
+    cJSON_AddStringToObject(qrz, "user", g_settings.qrz_user);
+    cJSON_AddBoolToObject(qrz, "pass_set", g_settings.qrz_pass[0] != 0);
+    cJSON_AddBoolToObject(qrz, "key_set", g_settings.qrz_key[0] != 0);
+    cJSON_AddStringToObject(qrz, "state", QRZ_STATES[qrz_state()]);
+    cJSON_AddStringToObject(qrz, "error", qrz_err);
 
     static const char *const HOSTS[] = {"waiting", "loading", "ok", "failed"};
     cJSON_AddStringToObject(root, "hostfile", HOSTS[m17_hosts_state()]);
@@ -501,6 +517,26 @@ static esp_err_t h_account(httpd_req_t *req)
     if (!j) return send_error(req, "400 Bad Request", "Bad request.");
     const char *err = NULL;
     esp_err_t e = onboard_save_account(json_str(j, "callsign"), &err);
+    cJSON_Delete(j);
+    if (e != ESP_OK) return send_error(req, "400 Bad Request", err ? err : "Couldn't save.");
+    cJSON *root = cJSON_CreateObject();
+    cJSON_AddBoolToObject(root, "ok", true);
+    return send_json(req, root);
+}
+
+// POST /api/qrz {user, pass, key, key_clear}: a blank or missing password or
+// key keeps the saved one; key_clear forgets the key. Secrets are never sent
+// back to the browser.
+static esp_err_t h_qrz(httpd_req_t *req)
+{
+    cJSON *j = read_json(req);
+    if (!j) return send_error(req, "400 Bad Request", "Bad request.");
+    const char *pass = json_str(j, "pass"), *key = json_str(j, "key");
+    const char *err = NULL;
+    esp_err_t e = onboard_save_qrz(json_str(j, "user"), pass[0] ? pass : NULL,
+                                   cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(j, "key_clear")) ? ""
+                                   : key[0] ? key : NULL,
+                                   &err);
     cJSON_Delete(j);
     if (e != ESP_OK) return send_error(req, "400 Bad Request", err ? err : "Couldn't save.");
     cJSON *root = cJSON_CreateObject();
@@ -710,7 +746,7 @@ static esp_err_t import_result(httpd_req_t *req, esp_err_t err, size_t count, co
                                bool settings_restored, bool wifi_changed, bool reconnecting)
 {
     if (err == ESP_ERR_NOT_FOUND) {
-        return send_error(req, "400 Bad Request", "That file has no <server> entries; nothing was changed.");
+        return send_error(req, "400 Bad Request", "That file has no reflectors; nothing was changed.");
     }
     if (err == ESP_ERR_INVALID_SIZE) return send_error(req, "400 Bad Request", "That file is empty or too large.");
     if (err == ESP_ERR_INVALID_ARG || err == ESP_ERR_INVALID_VERSION) {
@@ -726,31 +762,62 @@ static esp_err_t import_result(httpd_req_t *req, esp_err_t err, size_t count, co
     return send_json(req, root);
 }
 
-static esp_err_t import_backup(httpd_req_t *req, char *xml, const char *what)
+typedef struct {
+    esp_err_t err;
+    bool list_failed;      // the reflector list was refused: see import_result()
+    const char *fail;      // otherwise, what went wrong
+    size_t count;
+    bool settings, wifi_changed, reconnecting;
+} import_outcome_t;
+
+// Restores a complete backup (or a legacy list): shared by the browser and SD
+// card routes and by the device's Restore button.
+static void import_core(char *xml, import_outcome_t *o)
 {
+    memset(o, 0, sizeof(*o));
     settings_t restored;
     bool has_settings;
     esp_err_t err = backup_parse_settings(xml, &restored, &has_settings);
     if (err == ESP_ERR_INVALID_VERSION) {
-        return send_error(req, "400 Bad Request", "This backup uses an unsupported settings version.");
+        o->err = err;
+        o->fail = "This backup uses an unsupported settings version.";
+        return;
     }
     if (err != ESP_OK) {
-        return send_error(req, "400 Bad Request", "The backup settings are incomplete or invalid; nothing was changed.");
+        o->err = ESP_ERR_INVALID_ARG;
+        o->fail = "The backup settings are incomplete or invalid; nothing was changed.";
+        return;
     }
-
-    size_t count = 0;
-    err = server_list_import_buffer(xml, &count);
-    if (err != ESP_OK) return import_result(req, err, count, what, false, false, false);
-
-    bool wifi_changed = false, reconnecting = false;
+    err = server_list_import_buffer(xml, &o->count);
+    if (err != ESP_OK) {
+        o->err = err;
+        o->list_failed = true;
+        o->fail = err == ESP_ERR_NOT_FOUND ? "That file has no reflectors; nothing was changed."
+                                           : "That file is not a valid backup; nothing was changed.";
+        return;
+    }
     if (has_settings) {
-        err = backup_apply_settings(&restored, &wifi_changed, &reconnecting);
+        err = backup_apply_settings(&restored, &o->wifi_changed, &o->reconnecting);
         if (err != ESP_OK) {
-            return send_error(req, "500 Internal Server Error",
-                              "The server list was restored, but the settings could not be saved.");
+            o->err = err;
+            o->fail = "The reflector list was restored, but the settings could not be saved.";
+            return;
         }
+        o->settings = true;
     }
-    return import_result(req, ESP_OK, count, what, has_settings, wifi_changed, reconnecting);
+    memset(&restored, 0, sizeof(restored));
+}
+
+static esp_err_t import_backup(httpd_req_t *req, char *xml, const char *what)
+{
+    import_outcome_t o;
+    import_core(xml, &o);
+    if (o.err == ESP_OK || o.list_failed) {
+        return import_result(req, o.err, o.count, what, o.settings, o.wifi_changed, o.reconnecting);
+    }
+    return send_error(req, o.err == ESP_ERR_INVALID_ARG || o.err == ESP_ERR_INVALID_VERSION ? "400 Bad Request"
+                                                                                            : "500 Internal Server Error",
+                      o.fail);
 }
 
 // POST /api/servers/import: the request body is a complete backup or a legacy
@@ -830,6 +897,87 @@ static esp_err_t h_sd_import(httpd_req_t *req)
     return err;
 }
 
+// ---- SD card backup from the device UI -------------------------------------
+
+esp_err_t web_config_sd_backup_export(char *msg, size_t size)
+{
+    if (sdcard_mount() != ESP_OK) {
+        strlcpy(msg, "No SD card found. Insert a FAT-formatted microSD card.", size);
+        return ESP_ERR_NOT_FOUND;
+    }
+    esp_err_t err = file_store_write(SD_BACKUP_PATH, backup_write_file, NULL);
+    if (err != ESP_OK) {
+        strlcpy(msg, "Couldn't write to the SD card.", size);
+        return err;
+    }
+    unsigned n = server_list_count();
+    snprintf(msg, size, "Saved the settings and %u reflector%s to " BACKUP_FILE_NAME " on the SD card.", n,
+             n == 1 ? "" : "s");
+    return ESP_OK;
+}
+
+static bool backup_name_ok(const char *name)
+{
+    static const char PREFIX[] = "scheff-m17-backup", SUFFIX[] = ".xml";
+    size_t len = strlen(name), p = sizeof(PREFIX) - 1, x = sizeof(SUFFIX) - 1;
+    return len >= p + x && !strncasecmp(name, PREFIX, p) && !strcasecmp(name + len - x, SUFFIX);
+}
+
+bool web_config_sd_backup_find(char *name, size_t size, time_t *mtime)
+{
+    name[0] = 0;
+    *mtime = 0;
+    if (sdcard_mount() != ESP_OK) return false;
+    // An export the power cut short leaves only its .tmp; finish it first.
+    file_store_recover(SD_BACKUP_PATH);
+    DIR *dir = opendir(SDCARD_MOUNT);
+    if (!dir) return false;
+    bool found = false;
+    struct dirent *e;
+    while ((e = readdir(dir))) {
+        if (!backup_name_ok(e->d_name)) continue;
+        char path[300];
+        struct stat st;
+        snprintf(path, sizeof(path), SDCARD_MOUNT "/%s", e->d_name);
+        if (stat(path, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size <= 0) continue;
+        if (!found || st.st_mtime > *mtime) {
+            found = true;
+            *mtime = st.st_mtime;
+            strlcpy(name, e->d_name, size);
+        }
+    }
+    closedir(dir);
+    return found;
+}
+
+esp_err_t web_config_sd_backup_import(const char *name, char *msg, size_t size)
+{
+    char path[300];
+    snprintf(path, sizeof(path), SDCARD_MOUNT "/%s", name);
+    char *xml = NULL;
+    esp_err_t err = sdcard_mount();
+    if (err == ESP_OK) err = backup_read_file(path, &xml);
+    if (err != ESP_OK) {
+        snprintf(msg, size, "Couldn't read %s from the SD card.", name);
+        return err;
+    }
+    import_outcome_t o;
+    import_core(xml, &o);
+    memset(xml, 0, strlen(xml));
+    free(xml);
+    if (o.err != ESP_OK) {
+        strlcpy(msg, o.fail, size);
+        return o.err;
+    }
+    if (o.settings) {
+        snprintf(msg, size, "Restored the settings and %u reflector%s.", (unsigned)o.count, o.count == 1 ? "" : "s");
+    } else {
+        snprintf(msg, size, "Restored %u reflector%s.", (unsigned)o.count, o.count == 1 ? "" : "s");
+    }
+    ESP_LOGI(TAG, "SD import of %s: %s", name, msg);
+    return ESP_OK;
+}
+
 // Phones probe fixed URLs (generate_204, hotspot-detect.html, ...) to detect
 // a captive portal; sending those to the page makes the setup sheet pop up.
 static esp_err_t h_not_found(httpd_req_t *req, httpd_err_code_t err)
@@ -873,7 +1021,7 @@ esp_err_t web_config_start(void)
 {
     auth_init();
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
-    cfg.max_uri_handlers = 16;
+    cfg.max_uri_handlers = 20;
     cfg.lru_purge_enable = true;
     cfg.stack_size = 6144;
     esp_err_t e = httpd_start(&s_httpd, &cfg);
@@ -889,6 +1037,7 @@ esp_err_t web_config_start(void)
         {.uri = "/api/scan", .method = HTTP_GET, .handler = h_scan},
         {.uri = "/api/wifi", .method = HTTP_POST, .handler = h_wifi},
         {.uri = "/api/account", .method = HTTP_POST, .handler = h_account},
+        {.uri = "/api/qrz", .method = HTTP_POST, .handler = h_qrz},
         {.uri = "/api/servers", .method = HTTP_GET, .handler = h_servers},
         {.uri = "/api/servers", .method = HTTP_POST, .handler = h_server_save},
         {.uri = "/api/servers/delete", .method = HTTP_POST, .handler = h_server_delete},

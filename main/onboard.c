@@ -7,6 +7,7 @@
 #include "esp_log.h"
 #include "esp_system.h"
 #include "m17_proto.h"
+#include "qrz.h"
 #include "settings.h"
 
 static const char *TAG = "onboard";
@@ -86,8 +87,56 @@ esp_err_t onboard_save_account(const char *call, const char **err)
     return ESP_OK;
 }
 
+esp_err_t onboard_save_qrz(const char *user, const char *pass, const char *key, const char **err)
+{
+    char u[sizeof(g_settings.qrz_user)], k[sizeof(g_settings.qrz_key)];
+    user = user ? user : "";
+    if (strlen(user) >= sizeof(u)) {
+        if (err) *err = "That QRZ username is too long.";
+        return ESP_ERR_INVALID_ARG;
+    }
+    if (pass && strlen(pass) >= sizeof(g_settings.qrz_pass)) {
+        if (err) *err = "That QRZ password is too long.";
+        return ESP_ERR_INVALID_ARG;
+    }
+    strlcpy(u, user, sizeof(u));
+    for (char *c = u; *c; c++) *c = toupper((unsigned char)*c);
+    if (key) {
+        if (strlen(key) >= sizeof(k)) {
+            if (err) *err = "That API key is too long. It looks like XXXX-XXXX-XXXX-XXXX.";
+            return ESP_ERR_INVALID_ARG;
+        }
+        size_t o = 0;
+        for (const char *c = key; *c; c++) {
+            if (*c == ' ') continue;
+            if (!isalnum((unsigned char)*c) && *c != '-') {
+                if (err) *err = "An API key has only letters, digits and dashes: XXXX-XXXX-XXXX-XXXX.";
+                return ESP_ERR_INVALID_ARG;
+            }
+            k[o++] = toupper((unsigned char)*c);
+        }
+        k[o] = 0;
+    }
+
+    settings_t previous = g_settings;
+    strlcpy(g_settings.qrz_user, u, sizeof(g_settings.qrz_user));
+    if (!u[0]) g_settings.qrz_pass[0] = 0;
+    else if (pass) strlcpy(g_settings.qrz_pass, pass, sizeof(g_settings.qrz_pass));
+    if (key) strlcpy(g_settings.qrz_key, k, sizeof(g_settings.qrz_key));
+    esp_err_t e = settings_save();
+    if (e != ESP_OK) {
+        g_settings = previous;
+        if (err) *err = "Couldn't save the settings.";
+        return e;
+    }
+    qrz_settings_changed();
+    notify();
+    return ESP_OK;
+}
+
 void onboard_settings_changed(void)
 {
+    qrz_settings_changed();
     notify();
 }
 

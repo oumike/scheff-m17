@@ -18,6 +18,10 @@ esp_err_t onboard_save_wifi(const char *ssid, const char *pass);
 // with `err` filled in when it is missing or reflectors would refuse it.
 esp_err_t onboard_save_account(const char *call, const char **err);
 
+// Validates and saves the QRZ settings. A NULL `pass` or `key` keeps the
+// saved one; an empty `user` turns lookups off and forgets the password.
+esp_err_t onboard_save_qrz(const char *user, const char *pass, const char *key, const char **err);
+
 // Refreshes onboarding consumers after settings are restored in bulk.
 void onboard_settings_changed(void);
 

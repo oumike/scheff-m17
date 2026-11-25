@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <time.h>
 #include "esp_console.h"
 #include "lwip/inet.h"
 #include "audio.h"
@@ -13,6 +14,7 @@
 #include "m17_hosts.h"
 #include "net_wifi.h"
 #include "onboard.h"
+#include "qrz.h"
 #include "server_list.h"
 #include "settings.h"
 #if CONFIG_M17_USB_AUDIO
@@ -90,6 +92,7 @@ static int cmd_set(int argc, char **argv)
     if (!strcmp(argv[1], "volume")) audio_set_volume(g_settings.volume);
     if (!strcmp(argv[1], "mic_gain")) audio_set_mic_gain(g_settings.mic_gain);
     if (!strncmp(argv[1], "wifi_", 5)) printf("Saved. Run 'wifi' to reconnect.\n");
+    if (!strncmp(argv[1], "qrz_", 4)) qrz_settings_changed();
     return 0;
 }
 
@@ -185,6 +188,44 @@ static int cmd_heard(int argc, char **argv)
     return 0;
 }
 
+static void qrz_logged(bool ok, const char *msg)
+{
+    printf("%s\n", msg);
+}
+
+static int cmd_qrz(int argc, char **argv)
+{
+    static const char *const STATES[] = {"off (no username)", "waiting for Wi-Fi", "logging in", "logged in",
+                                         "login failed"};
+    if (argc >= 3 && !strcmp(argv[1], "log")) {
+        m17_status_t st;
+        m17_client_get_status(&st);
+        qrz_qso_t q = {.start = time(NULL), .module = st.module};
+        strlcpy(q.call, argv[2], sizeof(q.call));
+        strlcpy(q.reflector, st.reflector, sizeof(q.reflector));
+        qrz_info_t info;
+        if (qrz_lookup(q.call, &info)) strlcpy(q.name, info.name, sizeof(q.name));
+        esp_err_t err = qrz_log_qso(&q, qrz_logged);
+        if (err == ESP_ERR_INVALID_STATE) printf("Set a Logbook API key first: set qrz_key <key>\n");
+        else if (err != ESP_OK) printf("Busy, try again\n");
+        return err == ESP_OK ? 0 : 1;
+    }
+    if (argc >= 2) {
+        qrz_info_t info;
+        if (qrz_lookup(argv[1], &info)) {
+            printf("%s: %s, %s\n", info.call, info.name, info.location);
+        } else {
+            printf("Not known yet%s\n", qrz_state() == QRZ_READY ? "; looking it up, run again in a moment" : "");
+        }
+        return 0;
+    }
+    char err[96];
+    qrz_error(err, sizeof(err));
+    printf("Lookups: %s%s%s\n", STATES[qrz_state()], err[0] ? ": " : "", err);
+    printf("Logbook: %s\n", qrz_logbook_enabled() ? "API key set" : "no API key");
+    return 0;
+}
+
 static int cmd_loopback(int argc, char **argv)
 {
     bool on = on_off(argc >= 2 ? argv[1] : NULL, audio_loopback());
@@ -232,6 +273,7 @@ void console_start(void)
     reg("dc", "Alias for disconnect", NULL, cmd_disconnect);
     reg("ptt", "Toggle transmit (or hold " BOARD_PTT_HINT ")", "[on|off]", cmd_ptt);
     reg("heard", "Stations heard on the linked module", NULL, cmd_heard);
+    reg("qrz", "QRZ status, look up a callsign, or log a QSO now", "[<call> | log <call>]", cmd_qrz);
     reg("loopback", "Mic to speaker loopback test", "[on|off]", cmd_loopback);
 
     ESP_ERROR_CHECK(esp_console_start_repl(repl));

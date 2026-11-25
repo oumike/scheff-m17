@@ -54,7 +54,7 @@ static void update_status(lv_timer_t *t)
         lv_label_set_text_fmt(s_status, LV_SYMBOL_WIFI " Connecting to %s...", g_settings.wifi_ssid);
         lv_obj_set_style_text_color(s_status, UI_COLOR_WARN, 0);
     } else if (!g_settings.callsign[0]) {
-        lv_label_set_text(s_status, "No callsign yet: tap Callsign to set it.");
+        lv_label_set_text(s_status, "No callsign yet: tap Account to set it.");
         lv_obj_set_style_text_color(s_status, UI_COLOR_WARN, 0);
     } else if (!server_list_count()) {
         m17_hosts_state_t hs = m17_hosts_state();
@@ -495,7 +495,7 @@ void ui_home_show(void)
         s_callsign = ui_title(actions, "");
         lv_obj_set_flex_grow(s_callsign, 1);
     #endif
-        lv_obj_t *edit = ui_button(actions, LV_SYMBOL_EDIT "  Callsign", UI_COLOR_PANEL, edit_account_clicked, NULL);
+        lv_obj_t *edit = ui_button(actions, LV_SYMBOL_EDIT "  Account", UI_COLOR_PANEL, edit_account_clicked, NULL);
         lv_obj_set_size(edit, LV_SIZE_CONTENT, UI_EDIT_BUTTON_H);
         lv_obj_set_style_pad_hor(edit, UI_PAD * 2, 0);
         lv_obj_set_style_text_font(lv_obj_get_child(edit, 0), UI_FONT_SMALL, 0);

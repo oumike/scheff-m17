@@ -176,6 +176,8 @@ int main(void) {
     bool found;
     assert(backup_parse_settings(backup, &restored, &found) == ESP_OK && found);
     assert(!strcmp(restored.callsign, "N0TEST") && restored.volume == 70);
+    // Backups made before QRZ support simply leave it off.
+    assert(!restored.qrz_user[0] && !restored.qrz_pass[0] && !restored.qrz_key[0]);
     size_t count = 99;
     assert(server_list_import_buffer(backup, &count) == ESP_OK && count == 0);
     assert(server_list_count() == 0);
@@ -349,12 +351,18 @@ int main(void) {
     strcpy(g_settings.wifi_pass, "line1\nline2\r\t\"<&");
     g_settings.volume = 70;
     g_settings.mic_gain = 30;
+    strcpy(g_settings.qrz_user, "n0test");
+    strcpy(g_settings.qrz_pass, "qrz \"pass\" & <word>");
+    strcpy(g_settings.qrz_key, "ABCD-1234-EF56-7890");
     assert(backup_write(collect, NULL) == ESP_OK);
     settings_t restored;
     bool found;
     assert(backup_parse_settings(exported, &restored, &found) == ESP_OK && found);
     assert(!strcmp(restored.wifi_ssid, g_settings.wifi_ssid));
     assert(!strcmp(restored.wifi_pass, g_settings.wifi_pass));
+    assert(!strcmp(restored.qrz_user, "n0test") || !strcmp(restored.qrz_user, "N0TEST"));
+    assert(!strcmp(restored.qrz_pass, g_settings.qrz_pass));
+    assert(!strcmp(restored.qrz_key, g_settings.qrz_key));
     assert(server_list_import_buffer(exported, NULL) == ESP_OK);
     server_entry_t entry;
     assert(server_list_search("KEEP-R", &entry, 1) == 1);

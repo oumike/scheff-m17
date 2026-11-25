@@ -8,6 +8,9 @@ typedef struct {
     char callsign[10];
     char wifi_ssid[33];
     char wifi_pass[65];
+    char qrz_user[33];  // QRZ XML lookups: username (usually the callsign)
+    char qrz_pass[65];  //   and password
+    char qrz_key[40];   // QRZ Logbook API key, XXXX-XXXX-XXXX-XXXX
     uint8_t volume;    // 0-100
     uint8_t mic_gain;  // dB, 0-42
 } settings_t;

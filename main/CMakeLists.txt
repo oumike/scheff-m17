@@ -1,5 +1,5 @@
 set(COMMON_SRCS
-     "app_main.c" "net_wifi.c" "settings.c" "m17_proto.c" "m17_client.c" "m17_hosts.c"
+     "app_main.c" "net_wifi.c" "settings.c" "m17_proto.c" "m17_client.c" "m17_hosts.c" "qrz.c"
      "console_cmds.c" "lv_mem_psram.c" "server_list.c" "xml.c" "file_store.c"
      "ui.c" "ui_wifi.c" "ui_account.c" "ui_home.c" "ui_chat.c" "ui_saver.c"
      "onboard.c" "web_config.c")
@@ -21,4 +21,4 @@ idf_component_register(
     PRIV_REQUIRES codec2 esp_driver_i2c esp_driver_i2s esp_driver_gpio
                   esp_netif esp_event esp_wifi nvs_flash console lwip esp_timer
                   esp_lcd esp_lvgl_port lvgl fatfs wear_levelling
-                  esp_http_server esp_http_client mbedtls json sdmmc expat ${PLATFORM_REQUIRES})
+                  esp_http_server esp_http_client mbedtls json sdmmc expat esp_app_format ${PLATFORM_REQUIRES})

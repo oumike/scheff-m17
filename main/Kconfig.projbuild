@@ -43,4 +43,12 @@ menu "M17 Client"
             JSON list of M17 reflectors (mrefd, URF, VEX), downloaded after
             Wi-Fi connects to fill the reflector list.
 
+    config M17_QRZ_LOG_BAND
+        string "Band for QSOs logged to QRZ"
+        default "70cm"
+        help
+            The QRZ Logbook requires a band for every QSO. Reflector contacts
+            have none, so this is the band logged for them (ADIF band name,
+            e.g. 70cm or 2m: the band of your hotspot, if you use one).
+
 endmenu

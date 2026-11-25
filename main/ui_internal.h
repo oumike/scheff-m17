@@ -186,6 +186,11 @@ void ui_modal_close_after(uint32_t ms, void (*then)(void));
 // touching the UI. Returns false if launch fails; the caller still owns `arg`.
 bool ui_run_async(const char *name, void (*fn)(void *), void *arg);
 
+// SD card backup, with the result in a modal. A restore asks first, and calls
+// `done` after a successful import.
+void ui_backup_save(void);
+void ui_backup_restore(void (*done)(void));
+
 // The screensaver over everything (ui_saver.c). Started by ui_start().
 void ui_saver_init(void);
 bool ui_saver_active(void);

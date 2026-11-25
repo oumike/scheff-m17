@@ -15,6 +15,7 @@ h2{font-size:1.1rem;margin:0 0 .75rem;display:flex;gap:.5rem;align-items:center}
 section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 16px}
 label{display:block;color:var(--muted);font-size:.9rem;margin:.75rem 0 .25rem}
 input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0f1216;color:var(--text);font-size:1rem}
+.check{display:flex;align-items:center;gap:8px}.check input{width:auto;margin:0}
 button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:10px;font-size:1rem;font-weight:600;color:#fff;background:var(--accent);cursor:pointer}
 button.go{background:var(--go)}
 button:disabled{opacity:.5;cursor:default}
@@ -84,6 +85,19 @@ button.plain{background:#2a2f38}button.stop{background:var(--stop)}
   <button id="save" class="go" type="button">Save callsign</button>
   <div id="amsg" class="msg"></div>
 </section>
+<section id="s-qrz">
+  <h2>QRZ</h2>
+  <p class="hint">Optional. Your QRZ username and password look up the name and location of whoever is talking (full details need a QRZ XML Data subscription). The Logbook API key, from your logbook's settings on qrz.com, lets the Chat screen log stations you heard.</p>
+  <label for="qu">QRZ username</label>
+  <input id="qu" maxlength="32" autocapitalize="characters" autocomplete="off" placeholder="Usually your callsign; blank turns lookups off">
+  <label for="qp">QRZ password</label>
+  <input id="qp" type="password" maxlength="64" autocomplete="new-password">
+  <label for="qk">Logbook API key</label>
+  <input id="qk" type="password" maxlength="39" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX">
+  <label class="check"><input id="qkc" type="checkbox"> Remove the saved API key</label>
+  <button id="qsave" class="go" type="button">Save QRZ</button>
+  <div id="qmsg" class="msg"></div>
+</section>
 <section id="s-srv">
   <h2>Reflectors</h2>
   <p class="hint">The list comes from the public M17 reflector hostfile. Edited or added reflectors are kept when it updates.</p>
@@ -122,7 +136,7 @@ button.plain{background:#2a2f38}button.stop{background:var(--stop)}
 
 <section id="s-backup">
   <h2>Backup</h2>
-  <p class="hint">Save or restore all device settings and the reflector list. The backup contains your Wi-Fi password; store it securely.</p>
+  <p class="hint">Save or restore all device settings and the reflector list. The backup contains your Wi-Fi password and QRZ credentials; store it securely.</p>
   <button id="dl" type="button">Download complete backup</button>
   <button id="up" class="plain" type="button">Import a backup from this computer…</button>
   <input id="upfile" type="file" accept=".xml,application/xml,text/xml" hidden>
@@ -159,10 +173,12 @@ async function refresh(){
   try{s=await api('/api/status')}catch(e){$('status').textContent='Device not reachable - it may be switching networks. Retrying…';return}
   const first=!unlocked;setUnlocked(true);
   if(first){$('letter').value=s.favorites?'*':'M';loadServers()}
-  const w=s.wifi,a=s.account;
+  const w=s.wifi,a=s.account,q=s.qrz||{};
   $('status').innerHTML=
     row('Wi-Fi',w.connected?esc(w.ssid)+' ('+esc(w.ip)+')':(w.ssid?'connecting to '+esc(w.ssid)+'…':'not set up'))+
     row('Callsign',a.callsign?esc(a.callsign):'not set')+
+    row('QRZ lookups',{off:'off',waiting:'waiting for Wi-Fi',login:'logging in…',ok:'logged in as '+esc(q.user),failed:esc(q.error||'login failed')}[q.state]||'off')+
+    row('QRZ Logbook',q.key_set?'API key set':'no API key')+
     row('Reflector list',{waiting:'waiting for Wi-Fi',loading:'downloading…',ok:'up to date',failed:'download failed, retrying'}[s.hostfile]||s.hostfile)+
     row('Reflectors',s.servers)+
     (s.ap.active?row('Setup hotspot',esc(s.ap.ssid)):'');
@@ -172,6 +188,9 @@ async function refresh(){
     filled=true;
     if(w.ssid)$('ssid').value=w.ssid;
     $('call').value=a.callsign||'';
+    $('qu').value=q.user||'';$('qp').value='';$('qk').value='';$('qkc').checked=false;
+    $('qp').placeholder=q.pass_set?'Saved - leave blank to keep':'';
+    $('qk').placeholder=q.key_set?'Saved - leave blank to keep':'XXXX-XXXX-XXXX-XXXX';
   }
   const j=s.join;
   if(j.state==='joining'){msg($('wmsg'),'busy','Connecting to '+j.ssid+'…')}
@@ -208,6 +227,12 @@ $('save').onclick=async()=>{
     await api('/api/account',{callsign:$('call').value.trim().toUpperCase()});
     msg($('amsg'),'ok','Saved.');filled=false;
   }catch(e){msg($('amsg'),'err',e.message)}
+};
+$('qsave').onclick=async()=>{
+  try{
+    await api('/api/qrz',{user:$('qu').value.trim().toUpperCase(),pass:$('qp').value,key:$('qk').value.trim(),key_clear:$('qkc').checked});
+    msg($('qmsg'),'ok','Saved.');filled=false;refresh();
+  }catch(e){msg($('qmsg'),'err',e.message)}
 };
 // ---- servers ----
 const GROUPS={'*':'★ Favorites',M:'M17',U:'URF',V:'VEX','#':'Other'};

@@ -29,6 +29,9 @@ static const field_t FIELDS[] = {
     STR(callsign, false),
     STR(wifi_ssid, false),
     STR(wifi_pass, true),
+    STR(qrz_user, false),
+    STR(qrz_pass, true),
+    STR(qrz_key, true),
     {"volume", F_U8, offsetof(settings_t, volume), 1, false},
     {"mic_gain", F_U8, offsetof(settings_t, mic_gain), 1, false},
 };
@@ -104,6 +107,7 @@ esp_err_t settings_set(const char *key, const char *value)
             if (strlen(value) >= f->size) return ESP_ERR_INVALID_ARG;
             strlcpy(p, value, f->size);
             if (p == g_settings.callsign) upcase(g_settings.callsign);
+            if (p == g_settings.qrz_key) upcase(g_settings.qrz_key);
             return ESP_OK;
         case F_BOOL:
             *(bool *)p = !strcmp(value, "1") || !strcasecmp(value, "on") ||

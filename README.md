@@ -25,6 +25,9 @@ later.
   - a half-duplex talk button that won't key over another station
 - Schefflera screensaver, as in scheff-zello.
 - USB headset on the Tab5's USB-A port.
+- QRZ.com: name and location of the stations you hear, and logging QSOs to
+  your QRZ Logbook.
+- Backup and restore to the microSD card from the device or the web page.
 - Serial console.
 
 It hasn't been tested on a device yet.
@@ -103,9 +106,11 @@ reflector lists live on the microSD card in `/sdcard/m17/`.
 - **M17 Callsign** comes next. Enter your amateur radio callsign, up to 9
   characters such as `N0CALL` or `EA/G4KLX-7`. It goes out with every
   transmission. Reflectors reject callsigns that don't look like one.
+  - If the microSD card holds a `scheff-m17-backup*.xml`, the device offers
+    to restore the newest one before onboarding.
 - **Home**:
   - Your callsign is at the top, with these buttons:
-    - **Callsign** changes it.
+    - **Account** opens your callsign, QRZ login and backups (below).
     - **Wi-Fi** reopens network setup.
     - **List** downloads the reflector list again.
   - The status line shows whether the list is loading and how many
@@ -119,10 +124,26 @@ reflector lists live on the microSD card in `/sdcard/m17/`.
   - **Create Manual** adds a reflector by hand: designator, name,
     host/IP, port and modules.
   - Edited and manual reflectors are never changed by hostfile updates.
+- **Account**:
+  - **Callsign**.
+  - **QRZ username** and **password** turn on lookups through the QRZ XML
+    Data API. Without an XML subscription QRZ returns only the name.
+  - **QRZ Logbook API key** (from *My Logbook > Settings* on qrz.com) turns
+    on logging. QRZ may require a subscription for API inserts; its reason
+    is shown if an upload is refused.
+  - A status line shows whether QRZ is logged in.
+  - **Backup** writes `scheff-m17-backup.xml` to the microSD card;
+    **Restore** loads the newest backup from it and restarts.
 - **Chat** opens once linked:
   - The title shows the reflector and module (e.g. `M17-M17 C`).
   - Below it is the current talker, then the stations heard recently, with
     how long ago and for how long.
+  - With a QRZ login, the talker and heard stations also show their name
+    and location.
+  - With a Logbook API key, **Log QSO to QRZ** picks a heard station and
+    logs it: mode DIGITALVOICE, submode M17, band from
+    `CONFIG_M17_QRZ_LOG_BAND` (default 70cm), with the reflector and module
+    in the comment.
   - The large button is **green** when you can talk; hold it to transmit.
   - It turns **red** while someone else is talking, and won't key up over
     them.
@@ -138,19 +159,21 @@ reflector lists live on the microSD card in `/sdcard/m17/`.
 ## Web config
 
 - **Unlock the page** with the four-character access code shown on the
-  Callsign screen (**Web access**) and printed on the console. It changes on
+  Account screen (**Web access**) and printed on the console. It changes on
   every start. Five wrong tries block login for 30 seconds.
 - **Until Wi-Fi connects**, the device runs an open hotspot named
   `Scheff-M17-Tab5-XXXX`.
   - Phones open the page by themselves; otherwise browse to
     `http://192.168.4.1`.
   - Afterwards the page is at `http://<device IP>`.
-- **The page sets** Wi-Fi and your callsign.
+- **The page sets** Wi-Fi, your callsign and QRZ login and API key. A
+  blank password or key keeps the saved one.
 - **Reflectors:** search or pick a group; ☆/★ toggles a favorite; you can
   add, edit, delete, or refresh the list.
 - **Backup:** download or upload `scheff-m17-backup.xml` (settings and the
   reflector list), or export/import it at the root of the microSD card.
-  - It contains the Wi-Fi password in readable form.
+  - It contains the Wi-Fi password and QRZ password and API key in readable
+    form.
   - Imports are validated before anything changes.
 
 HTTP isn't encrypted. Use a trusted network, and don't forward the port to
@@ -171,6 +194,9 @@ m17> refresh                  # download the reflector list again
 m17> set volume 60
 m17> set mic_gain 30
 m17> loopback on              # mic -> speaker test
+m17> set qrz_user N0CALL       # also qrz_pass, qrz_key
+m17> qrz W1AW                 # look up a callsign
+m17> qrz log W1AW             # log a QSO now
 m17> status
 ```
 
@@ -179,7 +205,8 @@ m17> status
 Only outgoing UDP is needed. The device links from an ephemeral port to the
 reflector's port (17000, or 17002 for most VEX). It keeps the NAT mapping
 open by answering the reflector's `PING` every few seconds, so nothing needs
-forwarding. The hostfile is fetched over HTTPS.
+forwarding. The hostfile and QRZ (`xmldata.qrz.com`, `logbook.qrz.com`) are
+reached over HTTPS.
 
 ## Layout
 
@@ -193,10 +220,11 @@ main/
   xml.*            validated XML lists and backups via Expat
   file_store.*     recoverable file replacement
   settings.*       NVS-backed configuration
+  qrz.*            QRZ XML lookups and Logbook uploads (one background task)
   console_cmds.*   serial REPL
   onboard.*        onboarding state shared by the screen and the web page
   web_config.c     setup hotspot, captive DNS and HTTP API (page in web/)
-  ui*.c            LVGL screens: Wi-Fi, callsign, Home, Chat, screensaver
+  ui*.c            LVGL screens: Wi-Fi, Account, Home, Chat, screensaver
   *_tab5.c         Tab5 board, display and audio
   usb_audio.*      USB headset (UAC host)
   net_wifi.*       ESP-Hosted Wi-Fi, SNTP

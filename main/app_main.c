@@ -9,6 +9,7 @@
 #include "display.h"
 #include "m17_client.h"
 #include "m17_hosts.h"
+#include "qrz.h"
 #include "net_wifi.h"
 #include "server_list.h"
 #include "settings.h"
@@ -43,6 +44,7 @@ void app_main(void)
 
     ESP_ERROR_CHECK(m17_client_init());
     ESP_ERROR_CHECK(m17_hosts_start());
+    ESP_ERROR_CHECK(qrz_start());
     if (disp_err == ESP_OK) ui_start();
 
     if (!g_settings.callsign[0]) ESP_LOGW(TAG, "no callsign configured: use 'set callsign <CALL>'");

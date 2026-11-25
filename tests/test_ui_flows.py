@@ -79,6 +79,16 @@ char server_list_bucket(const char *call) { return call[0]; }
 void server_list_set_changed_cb(void (*cb)(void)) {}
 esp_err_t server_list_set_favorite(const char *call, bool favorite) { return ESP_OK; }
 esp_err_t server_list_put(const char *orig_call, const server_entry_t *entry) { return ESP_OK; }
+static unsigned host_qrz_changes;
+void qrz_settings_changed(void) { ++host_qrz_changes; }
+qrz_state_t qrz_state(void) { return g_settings.qrz_user[0] ? QRZ_READY : QRZ_OFF; }
+void qrz_error(char *out, size_t size) { if (size) out[0] = 0; }
+bool qrz_lookup(const char *call, qrz_info_t *out) { return false; }
+bool qrz_logbook_enabled(void) { return g_settings.qrz_key[0] != 0; }
+esp_err_t qrz_log_qso(const qrz_qso_t *qso, qrz_log_cb_t cb) { return ESP_OK; }
+bool web_config_sd_backup_find(char *name, size_t size, time_t *mtime) { return false; }
+esp_err_t web_config_sd_backup_export(char *msg, size_t size) { strlcpy(msg, "saved", size); return ESP_OK; }
+esp_err_t web_config_sd_backup_import(const char *name, char *msg, size_t size) { strlcpy(msg, "restored", size); return ESP_OK; }
 """
 
 HELPERS = r"""
@@ -134,7 +144,7 @@ static void start_outgoing(void)
 def firmware():
     parts = [COMMON, source("tests/ui_host_fixture.h")]
     for path in ("settings", "server_list", "net_wifi", "m17_proto", "m17_client", "m17_hosts", "onboard",
-                 "audio", "ui_internal"):
+                 "audio", "qrz", "web_config", "ui_internal"):
         parts.append(header(f"main/{path}.h"))
     parts.extend([
         BOUNDARIES, implementation("main/m17_proto.c"), implementation("main/onboard.c"),
@@ -170,7 +180,7 @@ class UIFlowsTest(unittest.TestCase):
     def test_web_access_code_is_reachable_from_account_without_saving_the_draft(self):
         self.run_flow(r"""
             lv_obj_t *home = boot_home();
-            host_click(home, "Callsign");
+            host_click(home, "Account");
             host_fill(lv_layer_top(), "Callsign", "N0DRAFT");
             host_click(lv_layer_top(), "Web access");
             assert(host_text(lv_layer_top(), LV_SYMBOL_SETTINGS " Web config: http://192.0.2.1"));
@@ -381,7 +391,7 @@ class UIFlowsTest(unittest.TestCase):
         """)
 
     def test_console_link_preserves_account_and_server_edit_forms(self):
-        for button, label in (("Callsign", "Callsign"), ("Create Manual", "Designator")):
+        for button, label in (("Account", "Callsign"), ("Create Manual", "Designator")):
             with self.subTest(form=button):
                 self.run_flow(r"""
                     lv_obj_t *home = boot_home();

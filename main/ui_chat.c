@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
+#include <time.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "lwip/inet.h"
@@ -12,6 +13,7 @@
 #include "display.h"
 #include "m17_client.h"
 #include "net_wifi.h"
+#include "qrz.h"
 #include "settings.h"
 #include "ui_internal.h"
 
@@ -31,8 +33,9 @@ static server_entry_t s_target;
 static char s_module;
 static bool s_connecting;
 
-static lv_obj_t *s_scr, *s_title, *s_name, *s_talker, *s_heard, *s_volume_value, *s_talk, *s_talk_label;
-static char s_heard_cache[512], s_talker_cache[48];
+static lv_obj_t *s_scr, *s_title, *s_name, *s_talker, *s_talker_info, *s_heard, *s_volume_value, *s_talk,
+    *s_talk_label;
+static char s_heard_cache[768], s_talker_cache[48], s_talker_info_cache[96];
 static char s_link_name[24];
 static bool s_disconnected;
 
@@ -72,7 +75,7 @@ static void connect_worker(void *arg)
             snprintf(err, sizeof(err), "Couldn't look up\n%s", host);
             connect_fail(err);
         } else if (e == ESP_ERR_INVALID_ARG) {
-            connect_fail("Set a valid callsign first:\nHome > Callsign.");
+            connect_fail("Set a valid callsign first:\nHome > Account.");
         } else {
             connect_fail("Couldn't start the link.");
         }
@@ -152,7 +155,7 @@ static void chat_close(void)
     ui_home_show();
     if (s_scr) lv_obj_delete_async(s_scr);
     s_scr = NULL;
-    s_title = s_name = s_talker = s_heard = s_volume_value = s_talk = s_talk_label = NULL;
+    s_title = s_name = s_talker = s_talker_info = s_heard = s_volume_value = s_talk = s_talk_label = NULL;
 }
 
 static void leave_clicked(lv_event_t *e)
@@ -281,6 +284,18 @@ void ui_chat_update(void)
         lv_obj_set_style_text_color(s_talker, talker_color, 0);
     }
 
+    // Who that is, from QRZ (looked up in the background).
+    char info_text[sizeof(s_talker_info_cache)] = "";
+    qrz_info_t info;
+    if ((st.receiving || st.ptt) && qrz_lookup(st.ptt ? g_settings.callsign : st.talker, &info)) {
+        snprintf(info_text, sizeof(info_text), "%s%s%s", info.name, info.name[0] && info.location[0] ? "\n" : "",
+                 info.location);
+    }
+    if (strcmp(info_text, s_talker_info_cache)) {
+        strlcpy(s_talker_info_cache, info_text, sizeof(s_talker_info_cache));
+        lv_label_set_text(s_talker_info, info_text);
+    }
+
     m17_heard_t heard[M17_HEARD_MAX];
     size_t n = m17_client_get_heard(heard, M17_HEARD_MAX);
     char text[sizeof(s_heard_cache)];
@@ -289,8 +304,11 @@ void ui_chat_update(void)
         char ago[16];
         if (heard[i].active) strlcpy(ago, "now", sizeof(ago));
         else fmt_ago(ago, sizeof(ago), heard[i].seconds_ago);
-        o += snprintf(text + o, sizeof(text) - o, "\n%s%-9s  %s, %lus", heard[i].active ? LV_SYMBOL_VOLUME_MAX " " : "",
-                      heard[i].call, ago, (unsigned long)heard[i].duration_s);
+        qrz_info_t who;
+        bool known = qrz_lookup(heard[i].call, &who);
+        o += snprintf(text + o, sizeof(text) - o, "\n%s%-9s  %s, %lus%s%s", heard[i].active ? LV_SYMBOL_VOLUME_MAX " " : "",
+                      heard[i].call, ago, (unsigned long)heard[i].duration_s, known && who.name[0] ? "  -  " : "",
+                      known ? who.name : "");
     }
     if (strcmp(text, s_heard_cache)) {
         strlcpy(s_heard_cache, text, sizeof(s_heard_cache));
@@ -298,11 +316,67 @@ void ui_chat_update(void)
     }
 }
 
+// ---- logging a QSO to QRZ --------------------------------------------------
+
+static m17_heard_t s_log_heard[M17_HEARD_MAX];
+static char s_log_text[M17_HEARD_MAX][64];
+static const char *s_log_items[M17_HEARD_MAX];
+static char s_log_reflector[16];
+static char s_log_module;
+static time_t s_log_now;
+
+static void logged(bool ok, const char *msg)
+{
+    if (!display_lock()) return;
+    ui_modal_message(msg, ok ? UI_COLOR_GO_LIT : UI_COLOR_STOP, true, NULL);
+    display_unlock();
+}
+
+static void log_picked(int index)
+{
+    if (index < 0 || index >= M17_HEARD_MAX) return;
+    const m17_heard_t *h = &s_log_heard[index];
+    qrz_qso_t q = {.module = s_log_module};
+    strlcpy(q.call, h->call, sizeof(q.call));
+    strlcpy(q.reflector, s_log_reflector, sizeof(q.reflector));
+    q.start = s_log_now - (time_t)h->seconds_ago - (time_t)h->duration_s;
+    qrz_info_t info;
+    if (qrz_lookup(h->call, &info)) strlcpy(q.name, info.name, sizeof(q.name));
+    char msg[48];
+    snprintf(msg, sizeof(msg), "Logging %s to QRZ...", h->call);
+    ui_modal_busy(msg);
+    if (qrz_log_qso(&q, logged) != ESP_OK) ui_modal_message("Couldn't queue the QSO. Try again.", UI_COLOR_STOP, true, NULL);
+}
+
+static void log_clicked(lv_event_t *e)
+{
+    m17_status_t st;
+    m17_client_get_status(&st);
+    size_t n = m17_client_get_heard(s_log_heard, M17_HEARD_MAX);
+    if (!n) {
+        ui_modal_message("Nobody heard yet.\nLog a station after you hear it.", UI_COLOR_WARN, true, NULL);
+        return;
+    }
+    s_log_now = time(NULL);
+    strlcpy(s_log_reflector, st.reflector, sizeof(s_log_reflector));
+    s_log_module = st.module;
+    lv_color_t colors[M17_HEARD_MAX];
+    for (size_t i = 0; i < n; i++) {
+        qrz_info_t info;
+        bool known = qrz_lookup(s_log_heard[i].call, &info);
+        snprintf(s_log_text[i], sizeof(s_log_text[i]), "%s%s%s", s_log_heard[i].call, known ? "  " : "",
+                 known ? info.name : "");
+        s_log_items[i] = s_log_text[i];
+        colors[i] = UI_COLOR_ACCENT;
+    }
+    ui_modal_menu("Log which station?", s_log_items, colors, n, log_picked);
+}
+
 static void chat_show(void)
 {
     if (s_scr) return;
     s_disconnected = false;
-    s_heard_cache[0] = s_talker_cache[0] = s_link_name[0] = 0;
+    s_heard_cache[0] = s_talker_cache[0] = s_talker_info_cache[0] = s_link_name[0] = 0;
 
     lv_obj_t *col = ui_screen_create(&s_scr, NULL);
     if (!UI_COMPACT) lv_obj_remove_flag(col, LV_OBJ_FLAG_SCROLLABLE);
@@ -312,6 +386,8 @@ static void chat_show(void)
     s_name = ui_label(col, "", UI_FONT_SMALL, UI_COLOR_MUTED);
     s_talker = ui_label(col, "Listening", UI_FONT_TITLE, UI_COLOR_MUTED);
     lv_obj_set_style_text_align(s_talker, LV_TEXT_ALIGN_CENTER, 0);
+    s_talker_info = ui_label(col, "", UI_FONT_SMALL, UI_COLOR_MUTED);
+    lv_obj_set_style_text_align(s_talker_info, LV_TEXT_ALIGN_CENTER, 0);
 
     // Stations heard on the module, most recent first.
     lv_obj_t *box = lv_obj_create(col);
@@ -360,6 +436,7 @@ static void chat_show(void)
     lv_obj_center(s_talk_label);
     set_talk(UI_COLOR_GO, TALK_LABEL);
 
+    if (qrz_logbook_enabled()) ui_button(col, LV_SYMBOL_FILE "  Log QSO to QRZ", UI_COLOR_PANEL, log_clicked, NULL);
     ui_button(col, LV_SYMBOL_CLOSE "  Leave", UI_COLOR_PANEL, leave_clicked, NULL);
 
     lv_screen_load(s_scr);
