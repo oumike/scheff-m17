@@ -2,7 +2,10 @@ name: Release
 
 # Manual only: Actions -> Release -> Run workflow. Builds every board with the
 # new version, commits VERSION, tags vX.Y.Z and publishes the images as a
-# GitHub release.
+# GitHub release. Each board's app image (-ota.bin) is signed for
+# over-the-air updates with the OTA_SIGNING_KEY secret of the `release`
+# environment (an EC P-256 key in PEM; its public half is
+# main/ota_signing_pubkey.h).
 
 on:
   workflow_dispatch:
@@ -66,6 +69,7 @@ jobs:
     name: Publish
     needs: [ version, build ]
     runs-on: ubuntu-latest
+    environment: release
     permissions:
       contents: write
     steps:
@@ -76,6 +80,32 @@ jobs:
           pattern: firmware-*
           path: dist
           merge-multiple: true
+
+      # Before anything is tagged: an unsigned release would strand every
+      # device on its current version. The key is written outside the checkout
+      # and checked against the public key the firmware carries.
+      - name: Sign the OTA images
+        env:
+          OTA_SIGNING_KEY: ${{ secrets.OTA_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$OTA_SIGNING_KEY" ]; then
+            echo "::error::The release environment has no OTA_SIGNING_KEY secret."
+            exit 1
+          fi
+          key="$RUNNER_TEMP/ota_signing_key.pem"
+          pub="$RUNNER_TEMP/ota_signing_pub.pem"
+          trap 'rm -f "$key"' EXIT
+          umask 077
+          printf '%s\n' "$OTA_SIGNING_KEY" > "$key"
+          sed -n 's/^ *"\(.*\)\\n" *\\\{0,1\}$/\1/p' main/ota_signing_pubkey.h > "$pub"
+          shopt -s nullglob
+          images=(dist/*-ota.bin)
+          [ ${#images[@]} -gt 0 ] || { echo "::error::No -ota.bin images to sign."; exit 1; }
+          for image in "${images[@]}"; do
+            openssl dgst -sha256 -sign "$key" -out "$image.sig" "$image"
+            openssl dgst -sha256 -verify "$pub" -signature "$image.sig" "$image"
+          done
 
       - name: Commit, tag and release
         env:
@@ -92,5 +122,5 @@ jobs:
           fi
           git tag "v$VERSION"
           git push origin "v$VERSION"
-          gh release create "v$VERSION" dist/*.bin \
+          gh release create "v$VERSION" dist/*.bin dist/*.sig \
             --title "v$VERSION" --generate-notes --verify-tag

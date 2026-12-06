@@ -22,6 +22,7 @@
 #include "file_store.h"
 #include "net_wifi.h"
 #include "onboard.h"
+#include "ota.h"
 #include "qrz.h"
 #include "sdcard.h"
 #include "server_list.h"
@@ -437,6 +438,20 @@ static esp_err_t h_status(httpd_req_t *req)
     cJSON_AddNumberToObject(root, "servers", server_list_count());
     cJSON_AddNumberToObject(root, "favorites", server_list_favorite_count());
     cJSON_AddBoolToObject(root, "onboarded", onboard_complete());
+
+    // Absent where there are no over-the-air updates, so the page leaves the
+    // section out.
+#if OTA_SUPPORTED
+    ota_status_t os;
+    ota_get_status(&os);
+    cJSON *ota = cJSON_AddObjectToObject(root, "ota");
+    cJSON_AddBoolToObject(ota, "layout_ok", os.layout_ok);
+    cJSON_AddStringToObject(ota, "state", ota_state_name(os.state));
+    cJSON_AddStringToObject(ota, "current", os.current);
+    cJSON_AddStringToObject(ota, "latest", os.latest);
+    cJSON_AddStringToObject(ota, "error", os.error);
+    cJSON_AddNumberToObject(ota, "percent", ota_percent(&os));
+#endif
     return send_json(req, root);
 }
 
@@ -680,6 +695,25 @@ static esp_err_t h_hosts_refresh(httpd_req_t *req)
 {
     if (!net_wifi_has_ip()) return send_error(req, "503 Service Unavailable", "Not connected to Wi-Fi.");
     m17_hosts_refresh();
+    cJSON *root = cJSON_CreateObject();
+    cJSON_AddBoolToObject(root, "ok", true);
+    return send_json(req, root);
+}
+
+// POST /api/ota/check, /api/ota/install: start the job; /api/status follows it.
+static esp_err_t h_ota_check(httpd_req_t *req)
+{
+    if (!OTA_SUPPORTED) return send_error(req, "404 Not Found", "This build has no over-the-air updates.");
+    if (!ota_check()) return send_error(req, "409 Conflict", "Can't check now: busy, offline, or no update slot.");
+    cJSON *root = cJSON_CreateObject();
+    cJSON_AddBoolToObject(root, "ok", true);
+    return send_json(req, root);
+}
+
+static esp_err_t h_ota_install(httpd_req_t *req)
+{
+    if (!OTA_SUPPORTED) return send_error(req, "404 Not Found", "This build has no over-the-air updates.");
+    if (!ota_install()) return send_error(req, "409 Conflict", "Can't install now: check for an update first.");
     cJSON *root = cJSON_CreateObject();
     cJSON_AddBoolToObject(root, "ok", true);
     return send_json(req, root);
@@ -1021,7 +1055,7 @@ esp_err_t web_config_start(void)
 {
     auth_init();
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
-    cfg.max_uri_handlers = 20;
+    cfg.max_uri_handlers = 24;
     cfg.lru_purge_enable = true;
     cfg.stack_size = 6144;
     esp_err_t e = httpd_start(&s_httpd, &cfg);
@@ -1047,6 +1081,8 @@ esp_err_t web_config_start(void)
         {.uri = "/api/sd/export", .method = HTTP_POST, .handler = h_sd_export},
         {.uri = "/api/sd/import", .method = HTTP_POST, .handler = h_sd_import},
         {.uri = "/api/hosts/refresh", .method = HTTP_POST, .handler = h_hosts_refresh},
+        {.uri = "/api/ota/check", .method = HTTP_POST, .handler = h_ota_check},
+        {.uri = "/api/ota/install", .method = HTTP_POST, .handler = h_ota_install},
     };
     for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) {
         httpd_uri_t route = uris[i];

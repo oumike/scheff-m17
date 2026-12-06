@@ -8,3 +8,7 @@ __pycache__/
 sdkconfig.tab5
 sdkconfig.tab5.old
 dist/
+
+# OTA signing key: keep a backup somewhere safe, never commit it.
+ota_signing_key.pem
+*.pem

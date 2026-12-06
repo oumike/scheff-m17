@@ -28,6 +28,7 @@ later.
 - QRZ.com: name and location of the stations you hear, and logging QSOs to
   your QRZ Logbook.
 - Backup and restore to the microSD card from the device or the web page.
+- Signed over-the-air updates from GitHub releases.
 - Serial console.
 
 It hasn't been tested on a device yet.
@@ -87,16 +88,61 @@ protobuf-c submodule.
 
 ### Releases
 
-Actions → **Release** builds the Tab5, tags `vX.Y.Z` from `VERSION`, and
-publishes:
+Actions → **Release** builds the Tab5, signs the over-the-air image, tags
+`vX.Y.Z` from `VERSION`, and publishes:
 
 | Asset | Use |
 | --- | --- |
 | `scheff-m17-tab5-vX.Y.Z.bin` | Full image for `esptool.py write_flash 0x0` |
-| `scheff-m17-tab5-vX.Y.Z-app.bin` | App only (`0x10000`), for [bmorcelli's Launcher](https://github.com/bmorcelli/Launcher) (category `tab5`) |
+| `scheff-m17-tab5-vX.Y.Z-app.bin` | App only (`ota_0`, `0x20000`), for [bmorcelli's Launcher](https://github.com/bmorcelli/Launcher) (category `tab5`) |
+| `scheff-m17-tab5-vX.Y.Z-ota.bin` (+ `.sig`) | The same app image and its signature, fetched by [over-the-air updates](#over-the-air-updates) |
 
 Launcher's partition table has no `storage` partition, so under Launcher the
 reflector lists live on the microSD card in `/sdcard/m17/`.
+
+`scripts/package-firmware.py` copies a build's images to `dist/` under these
+names after checking the bootloader and partition table offsets (and that the
+bootloader ends before the table), that the factory image leaves `otadata`
+blank and holds `firmware.bin` at `ota_0`, and that the app fits both slots.
+
+### Flash layout
+
+```
+nvs       0x9000    24K  settings
+otadata   0xF000     8K  which app slot boots
+ota_0     0x20000  5.9M  application
+storage   0x610000   4M  FAT, mounted at /data: reflector lists
+ota_1     0xA10000 5.9M  the other app slot, for over-the-air updates
+```
+
+NVS and storage sit where the older single-app layout had them, so moving to
+this layout keeps the settings and the reflector list. App rollback is on;
+on the P4 that only fits the 24 KB before the partition table with the
+bootloader logging at WARN level (`sdkconfig.defaults`).
+
+### Over-the-air updates
+
+Account → **Firmware update** and the web config's **Firmware update**
+section show the installed version and check this repository's GitHub
+releases (20 s after Wi-Fi comes up, then daily, or on demand). Installing
+is always a tap or a click: the device downloads
+`scheff-m17-<board>-v<ver>-ota.bin` from the latest release straight from
+GitHub over HTTPS into the spare app slot, checks its ECDSA P-256 signature
+(`.sig`) against the public key built in (`main/ota_signing_pubkey.h`) and
+only then boots it. An image that doesn't stay up for 30 s is rolled back by
+the bootloader. Settings and reflectors are kept.
+
+A device still on the old single-app layout (or running from any table
+without this project's two app slots, such as under Launcher) says so and
+offers no update; one USB flash of a full release image moves it over.
+
+The signing key is `ota_signing_key.pem` at the repository root (git-ignored;
+back it up). The **Release** workflow reads it from the `OTA_SIGNING_KEY`
+secret of the `release` environment, signs each `-ota.bin`, checks the
+signature against the committed public key, and refuses to release without
+it. Changing keys means regenerating `main/ota_signing_pubkey.h`
+(`openssl ec -in ota_signing_key.pem -pubout`), and devices on the old key
+need one USB flash.
 
 ## Touch UI
 
@@ -110,7 +156,8 @@ reflector lists live on the microSD card in `/sdcard/m17/`.
     to restore the newest one before onboarding.
 - **Home**:
   - Your callsign is at the top, with these buttons:
-    - **Account** opens your callsign, QRZ login and backups (below).
+    - **Account** opens your callsign, QRZ login, backups and firmware
+      updates (below).
     - **Wi-Fi** reopens network setup.
     - **List** downloads the reflector list again.
   - The status line shows whether the list is loading and how many
@@ -134,6 +181,9 @@ reflector lists live on the microSD card in `/sdcard/m17/`.
   - A status line shows whether QRZ is logged in.
   - **Backup** writes `scheff-m17-backup.xml` to the microSD card;
     **Restore** loads the newest backup from it and restarts.
+  - **Firmware update** shows the installed version and checks for, or
+    installs, a newer release (see
+    [Over-the-air updates](#over-the-air-updates)).
 - **Chat** opens once linked:
   - The title shows the reflector and module (e.g. `M17-M17 C`).
   - Below it is the current talker, then the stations heard recently, with
@@ -170,6 +220,8 @@ reflector lists live on the microSD card in `/sdcard/m17/`.
   blank password or key keeps the saved one.
 - **Reflectors:** search or pick a group; ☆/★ toggles a favorite; you can
   add, edit, delete, or refresh the list.
+- **Firmware update:** check for and install a newer release (see
+  [Over-the-air updates](#over-the-air-updates)).
 - **Backup:** download or upload `scheff-m17-backup.xml` (settings and the
   reflector list), or export/import it at the root of the microSD card.
   - It contains the Wi-Fi password and QRZ password and API key in readable
@@ -206,7 +258,7 @@ Only outgoing UDP is needed. The device links from an ephemeral port to the
 reflector's port (17000, or 17002 for most VEX). It keeps the NAT mapping
 open by answering the reflector's `PING` every few seconds, so nothing needs
 forwarding. The hostfile and QRZ (`xmldata.qrz.com`, `logbook.qrz.com`) are
-reached over HTTPS.
+reached over HTTPS, as are this repository's GitHub releases for updates.
 
 ## Layout
 
@@ -224,6 +276,8 @@ main/
   console_cmds.*   serial REPL
   onboard.*        onboarding state shared by the screen and the web page
   web_config.c     setup hotspot, captive DNS and HTTP API (page in web/)
+  ota.*            signed over-the-air updates from GitHub releases
+  ota_logic.*      release tag parsing and version comparison (no I/O)
   ui*.c            LVGL screens: Wi-Fi, Account, Home, Chat, screensaver
   *_tab5.c         Tab5 board, display and audio
   usb_audio.*      USB headset (UAC host)
@@ -248,6 +302,7 @@ and UBSan. They cover:
 - storage and backups
 - web authentication and the web page
 - the UI flows
+- OTA release tag parsing and version comparison
 - USB audio
 
 ## Credits and licences

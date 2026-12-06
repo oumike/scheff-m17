@@ -11,6 +11,7 @@
 #include "m17_hosts.h"
 #include "qrz.h"
 #include "net_wifi.h"
+#include "ota.h"
 #include "server_list.h"
 #include "settings.h"
 #include "ui.h"
@@ -41,6 +42,7 @@ void app_main(void)
     }
 
     web_config_start();
+    ota_start();
 
     ESP_ERROR_CHECK(m17_client_init());
     ESP_ERROR_CHECK(m17_hosts_start());
