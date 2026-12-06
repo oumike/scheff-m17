@@ -3,6 +3,7 @@
 # them, so settings and the reflector list survive the move to OTA.
 nvs,      data, nvs,      0x9000,   0x6000,
 # Which app slot boots. Blank (0xFF) selects ota_0.
+# main/ota.c only updates when ota_0 and ota_1 are exactly as below.
 otadata,  data, ota,      0xF000,   0x2000,
 ota_0,    app,  ota_0,    0x20000,  0x5F0000,
 # FAT with wear levelling, mounted at /data: M17 reflector lists.

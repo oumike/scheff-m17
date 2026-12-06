@@ -175,7 +175,14 @@ static bool verify_signature(const uint8_t hash[32], const uint8_t *sig, size_t 
 
 // Two app slots of this project's table with the running app in one of them.
 // A board still on the old single-slot table gets no update: it has nowhere
-// to put one until it is flashed over USB once.
+// to put one until it is flashed over USB once. Neither does one running
+// under bmorcelli's Launcher, whose table also has two app slots but keeps
+// Launcher itself in one of them: the slots must be exactly where, and as
+// large as, partitions.csv makes them.
+#define OTA_0_ADDRESS 0x20000
+#define OTA_1_ADDRESS 0xA10000
+#define OTA_SLOT_SIZE 0x5F0000
+
 static bool layout_supports_update(void)
 {
     const esp_partition_t *s0 =
@@ -183,7 +190,9 @@ static bool layout_supports_update(void)
     const esp_partition_t *s1 =
         esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_OTA_1, NULL);
     const esp_partition_t *run = esp_ota_get_running_partition();
-    return s0 && s1 && run && (run->address == s0->address || run->address == s1->address);
+    return s0 && s1 && run && s0->address == OTA_0_ADDRESS && s0->size == OTA_SLOT_SIZE &&
+           s1->address == OTA_1_ADDRESS && s1->size == OTA_SLOT_SIZE &&
+           (run->address == s0->address || run->address == s1->address);
 }
 
 static void do_check(void)
@@ -389,7 +398,7 @@ void ota_start(void)
     s_mtx = xSemaphoreCreateMutex();
     strlcpy(s_st.current, esp_app_get_description()->version, sizeof(s_st.current));
     s_st.layout_ok = layout_supports_update();
-    if (!s_st.layout_ok) ESP_LOGW(TAG, "single app slot: flash a release over USB once to get updates");
+    if (!s_st.layout_ok) ESP_LOGW(TAG, "no update slots in this partition table: flash a full release image once to get updates");
     xTaskCreate(scheduler, "ota", 3072, NULL, 1, NULL);
 }
 
