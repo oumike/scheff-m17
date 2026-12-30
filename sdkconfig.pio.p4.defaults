@@ -1,0 +1,6 @@
+# Layered on sdkconfig.defaults by platformio.ini, ESP32-P4 builds (the
+# T-Display-P4, the Tab5 and the Tanmatsu, which all carry ECO2, pre rev 3.0,
+# silicon). pioarduino applies a board's esp32p4_es variant only to Arduino
+# builds, so a pure ESP-IDF build has to select it here.
+CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y
+CONFIG_ESP32P4_REV_MIN_1=y

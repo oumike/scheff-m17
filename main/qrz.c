@@ -18,6 +18,7 @@
 #include "net_wifi.h"
 #include "sdkconfig.h"
 #include "settings.h"
+#include "mem_caps.h"
 
 static const char *TAG = "qrz";
 
@@ -172,7 +173,7 @@ static char *http(const char *url, const char *body, int *status)
     if (body && esp_http_client_write(c, body, body_len) != (int)body_len) goto out;
     esp_http_client_fetch_headers(c);
     *status = esp_http_client_get_status_code(c);
-    buf = heap_caps_malloc(RESP_MAX + 1, MALLOC_CAP_SPIRAM);
+    buf = heap_caps_malloc(RESP_MAX + 1, MALLOC_CAP_LARGE);
     if (!buf) goto out;
     for (;;) {
         int n = esp_http_client_read(c, buf + len, RESP_MAX - len);

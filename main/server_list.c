@@ -20,6 +20,7 @@
 #include "file_store.h"
 #include "sdcard.h"
 #include "xml.h"
+#include "mem_caps.h"
 
 static const char *TAG = "reflectors";
 
@@ -100,7 +101,7 @@ static bool vec_reserve(vec_t *vec, size_t n)
     if (n <= vec->cap) return true;
     size_t cap = vec->cap ? vec->cap : 256;
     while (cap < n) cap *= 2;
-    server_entry_t *p = heap_caps_realloc(vec->v, cap * sizeof(*p), MALLOC_CAP_SPIRAM);
+    server_entry_t *p = heap_caps_realloc(vec->v, cap * sizeof(*p), MALLOC_CAP_LARGE);
     if (!p) return false;
     vec->v = p;
     vec->cap = cap;
@@ -461,7 +462,7 @@ static esp_err_t copy_list_locked(vec_t *copy, size_t extra)
 {
     copy->n = s_count;
     copy->cap = s_count + extra;
-    copy->v = copy->cap ? heap_caps_malloc(copy->cap * sizeof(*copy->v), MALLOC_CAP_SPIRAM) : NULL;
+    copy->v = copy->cap ? heap_caps_malloc(copy->cap * sizeof(*copy->v), MALLOC_CAP_LARGE) : NULL;
     ESP_RETURN_ON_FALSE(!copy->cap || copy->v, ESP_ERR_NO_MEM, TAG, "copy reflector list");
     if (s_count) memcpy(copy->v, s_list, s_count * sizeof(*s_list));
     return ESP_OK;
@@ -611,7 +612,7 @@ esp_err_t server_list_export_entries(server_list_write_cb_t write, void *ctx)
     ESP_RETURN_ON_FALSE(write, ESP_ERR_INVALID_ARG, TAG, "missing backup writer");
     xSemaphoreTake(s_lock, portMAX_DELAY);
     size_t count = s_count;
-    server_entry_t *snapshot = count ? heap_caps_malloc(count * sizeof(*snapshot), MALLOC_CAP_SPIRAM) : NULL;
+    server_entry_t *snapshot = count ? heap_caps_malloc(count * sizeof(*snapshot), MALLOC_CAP_LARGE) : NULL;
     if (count && snapshot) memcpy(snapshot, s_list, count * sizeof(*snapshot));
     xSemaphoreGive(s_lock);
     ESP_RETURN_ON_FALSE(!count || snapshot, ESP_ERR_NO_MEM, TAG, "allocate backup snapshot");

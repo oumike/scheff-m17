@@ -28,6 +28,7 @@
 #include "server_list.h"
 #include "settings.h"
 #include "xml.h"
+#include "mem_caps.h"
 
 static const char *TAG = "web";
 
@@ -616,7 +617,7 @@ static esp_err_t h_servers(httpd_req_t *req)
         bucket = SERVER_BUCKET_OTHER;
     }
 
-    server_entry_t *list = heap_caps_malloc(BUCKET_MAX * sizeof(*list), MALLOC_CAP_SPIRAM);
+    server_entry_t *list = heap_caps_malloc(BUCKET_MAX * sizeof(*list), MALLOC_CAP_LARGE);
     if (!list) return httpd_resp_send_500(req);
     size_t n = query[0] ? server_list_search(query, list, BUCKET_MAX) : server_list_get_bucket(bucket, list, BUCKET_MAX);
 
@@ -861,7 +862,7 @@ static esp_err_t h_import_upload(httpd_req_t *req)
     if (req->content_len <= 0 || req->content_len > IMPORT_MAX) {
         return send_error(req, "400 Bad Request", "That file is empty or too large.");
     }
-    char *buf = heap_caps_malloc(req->content_len + 1, MALLOC_CAP_SPIRAM);
+    char *buf = heap_caps_malloc(req->content_len + 1, MALLOC_CAP_LARGE);
     if (!buf) return httpd_resp_send_500(req);
     int64_t deadline = esp_timer_get_time() + IMPORT_TIMEOUT_MS * 1000LL;
     int got = 0;

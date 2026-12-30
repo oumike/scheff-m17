@@ -1,7 +1,7 @@
 # M5Stack Tab5 (ESP32-P4 + ESP32-C6). Layered by platformio.ini on
-# sdkconfig.defaults and sdkconfig.pio.defaults (the chip revision: the Tab5
-# carries pre rev 3.0 silicon). Pins and settings follow M5Stack's Tab5 BSP,
-# M5Unified, scheff-zello and monster-cyberspace.
+# sdkconfig.defaults, sdkconfig.pio.defaults and sdkconfig.pio.p4.defaults (the
+# chip revision: the Tab5 carries pre rev 3.0 silicon). Pins and settings
+# follow M5Stack's Tab5 BSP, M5Unified, scheff-zello and monster-cyberspace.
 CONFIG_M17_BOARD_TAB5=y
 CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y

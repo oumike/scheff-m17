@@ -16,6 +16,7 @@
 #include "server_list.h"
 #include "settings.h"
 #include "ui_internal.h"
+#include "mem_caps.h"
 
 #define BUCKET_MAX    3000
 #define PAGE_SIZE     20
@@ -471,7 +472,7 @@ static void create_clicked(lv_event_t *e)
 void ui_home_show(void)
 {
     if (!s_scr) {
-        s_entries = heap_caps_calloc(BUCKET_MAX, sizeof(*s_entries), MALLOC_CAP_SPIRAM);
+        s_entries = heap_caps_calloc(BUCKET_MAX, sizeof(*s_entries), MALLOC_CAP_LARGE);
 
         lv_obj_t *col = ui_screen_create(&s_scr, &s_kb);
         if (!UI_COMPACT) lv_obj_remove_flag(col, LV_OBJ_FLAG_SCROLLABLE);

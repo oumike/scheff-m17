@@ -52,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        env: [ tab5 ]
+        env: [ tdisplay-p4, tab5, tanmatsu, tdeck, wio-tracker-l2, cardputer-adv, waveshare-lr1121 ]
     steps:
       - uses: actions/checkout@v4
         with:

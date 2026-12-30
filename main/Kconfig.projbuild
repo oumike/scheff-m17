@@ -2,24 +2,81 @@ menu "M17 Client"
 
     choice M17_BOARD
         prompt "Target board"
-        default M17_BOARD_TAB5 if IDF_TARGET_ESP32P4
+        default M17_BOARD_TDISPLAY_P4 if IDF_TARGET_ESP32P4
+        default M17_BOARD_TDECK if IDF_TARGET_ESP32S3
         help
-            Selects the board support (pins, display, audio, storage).
+            Selects the board support (pins, display, audio, storage). Boards
+            on the same chip share a target, so pick the one being built.
+
+        config M17_BOARD_TDISPLAY_P4
+            bool "LilyGO T-Display-P4"
+            depends on IDF_TARGET_ESP32P4
 
         config M17_BOARD_TAB5
             bool "M5Stack Tab5"
             depends on IDF_TARGET_ESP32P4
+
+        config M17_BOARD_TANMATSU
+            bool "Nicolai Electronics Tanmatsu"
+            depends on IDF_TARGET_ESP32P4
+
+        config M17_BOARD_TDECK
+            bool "LilyGO T-Deck / T-Deck Plus"
+            depends on IDF_TARGET_ESP32S3
+
+        config M17_BOARD_WIO_TRACKER_L2
+            bool "Seeed Wio Tracker L2"
+            depends on IDF_TARGET_ESP32S3
+
+        config M17_BOARD_CARDPUTER_ADV
+            bool "M5Stack Cardputer-Adv"
+            depends on IDF_TARGET_ESP32S3
+
+        config M17_BOARD_WAVESHARE_LR1121
+            bool "Waveshare ESP32-S3-LR1121-OLED-1.54"
+            depends on IDF_TARGET_ESP32S3
     endchoice
+
+    # The ints below are for the rules in main/idf_component.yml: an int is
+    # written to sdkconfig on every target, a bool that is off isn't.
+
+    # 1 on the Tanmatsu, whose display, keyboard and power come from
+    # badge.team's BSP.
+    config M17_USE_BADGE_BSP
+        int
+        default 1 if M17_BOARD_TANMATSU
+        default 0
+
+    # 1 on the Waveshare ESP32-S3-LR1121-OLED-1.54, whose SSD1309 OLED uses
+    # Waveshare's panel driver.
+    config M17_OLED_SSD1309
+        int
+        default 1 if M17_BOARD_WAVESHARE_LR1121
+        default 0
+
+    # 1 where the P4's Wi-Fi coprocessor is reached through LilyGO's
+    # ESP-Hosted fork (third_party/esp_hosted): the T-Display-P4 and the Tab5.
+    config M17_HOSTED_FORK
+        int
+        default 1 if M17_BOARD_TDISPLAY_P4 || M17_BOARD_TAB5
+        default 0
 
     config M17_USB_AUDIO
         bool "USB audio headset on the USB-A host port"
-        depends on M17_BOARD_TAB5
+        depends on M17_BOARD_TAB5 || M17_BOARD_TANMATSU
         default y
         help
             Drives a USB audio class (UAC 1.0) headset or sound card plugged
-            into the Tab5's USB-A port. While plugged in, its microphone
-            replaces the built-in ones and its output replaces the speaker;
-            each direction falls back on its own when the device is removed.
+            into the USB-A port. While plugged in, its microphone replaces
+            the built-in ones and its output replaces the speaker; each
+            direction falls back on its own when the device is removed.
+
+    # On boards without PSRAM (the Cardputer-Adv) everything shares the S3's
+    # internal RAM, so lists and buffers are trimmed (main/mem_caps.h).
+    config M17_LOW_MEMORY
+        bool
+        default y if !SPIRAM
+        default n
 
     config M17_CALLSIGN
         string "Default callsign"

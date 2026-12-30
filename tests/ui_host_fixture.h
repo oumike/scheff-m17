@@ -51,7 +51,7 @@ enum { LV_STATE_FOCUSED = 1, LV_STATE_DISABLED = 2, LV_STATE_PRESSED = 4 };
 typedef enum {
     LV_EVENT_ALL, LV_EVENT_CLICKED, LV_EVENT_READY, LV_EVENT_CANCEL,
     LV_EVENT_FOCUSED, LV_EVENT_DEFOCUSED, LV_EVENT_VALUE_CHANGED,
-    LV_EVENT_PRESSED, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST
+    LV_EVENT_PRESSED, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST, LV_EVENT_DELETE
 } lv_event_code_t;
 
 typedef struct lv_obj_t lv_obj_t;
@@ -248,6 +248,9 @@ static void lv_label_set_text_fmt(lv_obj_t *o, const char *fmt, ...)
     lv_label_set_text(o, buf);
 }
 #define lv_textarea_set_text lv_label_set_text
+#define lv_obj_is_valid(o) ((o) != NULL)
+#define lv_textarea_delete_char(o) host_object(o)
+#define lv_textarea_add_char(o, ...) host_object(o)
 static const char *lv_textarea_get_text(lv_obj_t *o) { host_object(o); return o->text; }
 #define lv_label_get_text lv_textarea_get_text
 static void lv_keyboard_set_textarea(lv_obj_t *o, lv_obj_t *ta) { host_object(o); o->textarea = ta; }

@@ -19,8 +19,15 @@ FULLCLEAN=false
 JUST_BUILD=false
 
 show_usage() {
-	echo "Usage: $0 [--tab5] [--port PORT] [--erase|-E] [--fullclean|-F] [--just-build|-B]"
-	echo "  --tab5         Build the M5Stack Tab5 target (default)."
+	echo "Usage: $0 [BOARD] [--port PORT] [--erase|-E] [--fullclean|-F] [--just-build|-B]"
+	echo "  BOARD is one of:"
+	echo "  --tab5             M5Stack Tab5 (default)"
+	echo "  --tdisplay-p4      LilyGO T-Display-P4"
+	echo "  --tanmatsu         Nicolai Electronics Tanmatsu"
+	echo "  --tdeck            LilyGO T-Deck / T-Deck Plus"
+	echo "  --wio-tracker-l2   Seeed Wio Tracker L2"
+	echo "  --cardputer-adv    M5Stack Cardputer-Adv"
+	echo "  --waveshare-lr1121 Waveshare ESP32-S3-LR1121-OLED-1.54"
 	echo "  --port PORT   Serial port of the selected device (e.g. /dev/cu.usbmodem1101)."
 	echo "                If omitted, PlatformIO auto-detects the port."
 	echo "  --erase, -E   Erase flash before build/upload. This wipes NVS, so the"
@@ -67,8 +74,8 @@ fi
 
 while [ $# -gt 0 ]; do
 	case "$1" in
-		--tab5)
-			ENV_NAME="tab5"
+		--tab5|--tdisplay-p4|--tanmatsu|--tdeck|--wio-tracker-l2|--cardputer-adv|--waveshare-lr1121)
+			ENV_NAME="${1#--}"
 			;;
 		--port)
 			if [ $# -lt 2 ]; then
@@ -107,7 +114,7 @@ fi
 
 # The ESP-Hosted fork is a submodule; a non-recursive clone leaves it empty and
 # the build then fails with a confusing missing-component error.
-if [ "$ENV_NAME" = "tab5" ] && [ -z "$(ls -A third_party/esp_hosted 2>/dev/null)" ]; then
+if { [ "$ENV_NAME" = "tab5" ] || [ "$ENV_NAME" = "tdisplay-p4" ]; } && [ -z "$(ls -A third_party/esp_hosted 2>/dev/null)" ]; then
 	echo "[GIT] Initialising submodules..."
 	git submodule update --init --recursive
 fi

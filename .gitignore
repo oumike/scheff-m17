@@ -5,8 +5,15 @@ sdkconfig
 sdkconfig.old
 .pio/
 __pycache__/
+# PlatformIO writes each env's configuration to sdkconfig.<env>.
 sdkconfig.tab5
-sdkconfig.tab5.old
+sdkconfig.tdisplay-p4
+sdkconfig.tanmatsu
+sdkconfig.tdeck
+sdkconfig.wio-tracker-l2
+sdkconfig.cardputer-adv
+sdkconfig.waveshare-lr1121
+sdkconfig.*.old
 dist/
 
 # OTA signing key: keep a backup somewhere safe, never commit it.

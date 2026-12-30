@@ -30,8 +30,20 @@ static const char *TAG = "ota";
 
 #define REPO_URL "https://github.com/oumike/scheff-m17"
 // The PlatformIO env name, as in the release asset names.
-#if CONFIG_M17_BOARD_TAB5
+#if CONFIG_M17_BOARD_TDISPLAY_P4
+#define BOARD_SLUG "tdisplay-p4"
+#elif CONFIG_M17_BOARD_TAB5
 #define BOARD_SLUG "tab5"
+#elif CONFIG_M17_BOARD_TANMATSU
+#define BOARD_SLUG "tanmatsu"
+#elif CONFIG_M17_BOARD_TDECK
+#define BOARD_SLUG "tdeck"
+#elif CONFIG_M17_BOARD_WIO_TRACKER_L2
+#define BOARD_SLUG "wio-tracker-l2"
+#elif CONFIG_M17_BOARD_CARDPUTER_ADV
+#define BOARD_SLUG "cardputer-adv"
+#elif CONFIG_M17_BOARD_WAVESHARE_LR1121
+#define BOARD_SLUG "waveshare-lr1121"
 #else
 #error "No release image name for this board"
 #endif
@@ -178,10 +190,16 @@ static bool verify_signature(const uint8_t hash[32], const uint8_t *sig, size_t 
 // to put one until it is flashed over USB once. Neither does one running
 // under bmorcelli's Launcher, whose table also has two app slots but keeps
 // Launcher itself in one of them: the slots must be exactly where, and as
-// large as, partitions.csv makes them.
+// large as, partitions.csv makes them (partitions_8mb.csv on the 8 MB
+// Cardputer-Adv).
 #define OTA_0_ADDRESS 0x20000
+#if CONFIG_M17_BOARD_CARDPUTER_ADV
+#define OTA_1_ADDRESS 0x320000
+#define OTA_SLOT_SIZE 0x300000
+#else
 #define OTA_1_ADDRESS 0xA10000
 #define OTA_SLOT_SIZE 0x5F0000
+#endif
 
 static bool layout_supports_update(void)
 {

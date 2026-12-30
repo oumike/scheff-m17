@@ -16,6 +16,7 @@
 #include "lwip/sockets.h"
 #include "audio.h"
 #include "settings.h"
+#include "mem_caps.h"
 
 static const char *TAG = "m17";
 
@@ -306,8 +307,8 @@ esp_err_t m17_client_init(void)
     }
     // Codec 2 needs deep stacks; keep them in PSRAM so internal RAM is left for
     // Wi-Fi, TLS and SD DMA. Neither task touches flash.
-    if (xTaskCreateWithCaps(net_task, "m17_net", CODEC_STACK, NULL, 18, NULL, MALLOC_CAP_SPIRAM) != pdPASS ||
-        xTaskCreateWithCaps(tx_task, "m17_tx", CODEC_STACK, NULL, 17, NULL, MALLOC_CAP_SPIRAM) != pdPASS) {
+    if (xTaskCreateWithCaps(net_task, "m17_net", CODEC_STACK, NULL, 18, NULL, MALLOC_CAP_LARGE) != pdPASS ||
+        xTaskCreateWithCaps(tx_task, "m17_tx", CODEC_STACK, NULL, 17, NULL, MALLOC_CAP_LARGE) != pdPASS) {
         return ESP_ERR_NO_MEM;
     }
     return ESP_OK;
