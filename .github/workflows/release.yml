@@ -2,7 +2,8 @@ name: Release
 
 # Manual only: Actions -> Release -> Run workflow. Builds every board with the
 # new version, commits VERSION, tags vX.Y.Z and publishes the images as a
-# GitHub release. Each board's app image (-ota.bin) is signed for
+# GitHub release, then builds the CardputerZero .deb from the tag, attaches it
+# and submits it to the CardputerZero App Store (app-store.yml). Each board's app image (-ota.bin) is signed for
 # over-the-air updates with the OTA_SIGNING_KEY secret of the `release`
 # environment (an EC P-256 key in PEM; its public half is
 # main/ota_signing_pubkey.h).
@@ -64,6 +65,7 @@ jobs:
     uses: ./.github/workflows/build.yml
     with:
       version: ${{ needs.version.outputs.version }}
+      skip_deb: true
 
   publish:
     name: Publish
@@ -72,6 +74,8 @@ jobs:
     environment: release
     permissions:
       contents: write
+    outputs:
+      tag: v${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -124,3 +128,36 @@ jobs:
           git push origin "v$VERSION"
           gh release create "v$VERSION" dist/*.bin dist/*.sig \
             --title "v$VERSION" --generate-notes --verify-tag
+
+  cardputer-zero:
+    # The CardputerZero runs Scheff M17 as a Linux app: build its .deb natively
+    # on arm64 from the release tag and attach it to the release published
+    # above. The app-store job submits it from there.
+    name: CardputerZero .deb
+    needs: publish
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout the release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.publish.outputs.tag }}
+
+      - name: Build and package
+        run: ./scripts/build-cardputer-zero.sh --deb
+
+      - name: Attach it to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.publish.outputs.tag }}
+        run: gh release upload "$TAG" dist/*.deb --clobber
+
+  app-store:
+    needs: [ publish, cardputer-zero ]
+    uses: ./.github/workflows/app-store.yml
+    with:
+      tag: ${{ needs.publish.outputs.tag }}
+    # For the called job to see its `store` environment's secret.
+    secrets: inherit

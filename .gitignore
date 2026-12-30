@@ -19,3 +19,4 @@ dist/
 # OTA signing key: keep a backup somewhere safe, never commit it.
 ota_signing_key.pem
 *.pem
+linux/build/

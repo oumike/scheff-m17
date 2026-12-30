@@ -512,7 +512,11 @@ static bool web_address_update(lv_obj_t *label)
                               "then open http://192.168.4.1",
                               net_wifi_ap_ssid());
     } else if (sta) {
+#if CONFIG_M17_LINUX
+        lv_label_set_text_fmt(label, LV_SYMBOL_SETTINGS " Web config: http://%s:%d", ip, CONFIG_M17_WEB_PORT);
+#else
         lv_label_set_text_fmt(label, LV_SYMBOL_SETTINGS " Web config: http://%s", ip);
+#endif
     } else {
         lv_label_set_text(label, "");
     }

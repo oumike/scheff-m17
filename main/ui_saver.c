@@ -208,8 +208,18 @@ static lv_indev_t *touch_indev(void)
 // relights a dark screen and a 2 s hold wakes it.
 static bool button_down(void)
 {
+    if (s_state == SAVER_OFF) return false;
     lv_indev_t *touch = touch_indev();
-    return s_state != SAVER_OFF && touch && lv_indev_get_state(touch) == LV_INDEV_STATE_PRESSED;
+    if (touch && lv_indev_get_state(touch) == LV_INDEV_STATE_PRESSED) return true;
+#if CONFIG_M17_LINUX
+    // The CardputerZero's LCD has no touch: any key held stands in for it.
+    for (lv_indev_t *i = lv_indev_get_next(NULL); i; i = lv_indev_get_next(i)) {
+        if (lv_indev_get_type(i) == LV_INDEV_TYPE_KEYPAD && lv_indev_get_state(i) == LV_INDEV_STATE_PRESSED) {
+            return true;
+        }
+    }
+#endif
+    return false;
 }
 
 static void button_tap(void)
