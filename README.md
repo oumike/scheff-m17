@@ -5,8 +5,18 @@ talks to M17 reflectors (mrefd, URF and VEX) over the Internet, with no radio
 involved, using Codec 2 at 3200 bit/s. It belongs to the same family as
 scheff-zello and scheff-echolink, and looks and works much like them.
 
-The first target is the **M5Stack Tab5** (ESP32-P4). Other boards will come
-later.
+It runs on the same boards as scheff-zello and scheff-echolink:
+
+| Board | Env (`--<env>`) | Chip |
+| --- | --- | --- |
+| M5Stack Tab5 | `tab5` (default) | ESP32-P4 + C6 |
+| LilyGO T-Display-P4 | `tdisplay-p4` | ESP32-P4 + C6 |
+| Nicolai Electronics Tanmatsu | `tanmatsu` | ESP32-P4 + C6 |
+| LilyGO T-Deck / T-Deck Plus | `tdeck` | ESP32-S3 |
+| Seeed Wio Tracker L2 | `wio-tracker-l2` | ESP32-S3 |
+| M5Stack Cardputer-Adv | `cardputer-adv` | ESP32-S3, no PSRAM |
+| Waveshare ESP32-S3-LR1121-OLED-1.54 | `waveshare-lr1121` | ESP32-S3 |
+| M5Stack CardputerZero | Linux `.deb` (see below) | aarch64 |
 
 ## What works (in code)
 
@@ -24,16 +34,18 @@ later.
   - a heard list
   - a half-duplex talk button that won't key over another station
 - Schefflera screensaver, as in scheff-zello.
-- USB headset on the Tab5's USB-A port.
+- USB headset on the Tab5's and Tanmatsu's USB-A port.
 - QRZ.com: name and location of the stations you hear, and logging QSOs to
   your QRZ Logbook.
 - Backup and restore to the microSD card from the device or the web page.
 - Signed over-the-air updates from GitHub releases.
 - Serial console.
 
-It hasn't been tested on a device yet.
+It hasn't been tested on a device yet, on any board.
 
-## Hardware notes (Tab5)
+## Hardware
+
+### M5Stack Tab5
 
 | Function | Details |
 | --- | --- |
@@ -45,7 +57,7 @@ It hasn't been tested on a device yet.
 | Storage | microSD on SDMMC slot 0, 4-bit |
 | USB headset | USB-A host port (see below) |
 
-### USB headset
+#### USB headset
 
 Plug a USB headset or USB sound card (UAC 1.0, e.g. a C-Media adapter) into
 the USB-A port.
@@ -60,13 +72,93 @@ the USB-A port.
 - To turn the feature off, disable `CONFIG_M17_USB_AUDIO` (menuconfig: M17
   Client).
 
+The same applies to the Tanmatsu.
+
+### LilyGO T-Display-P4
+
+- ESP32-P4 (pre-rev-3.0 ECO2 silicon) with 16 MB flash; Wi-Fi is the ESP32-C6
+  over the ESP-Hosted fork in `third_party/esp_hosted`, which must match the
+  C6's slave firmware (the LilyGO factory image does).
+- Hold the **BOOT button** (GPIO35) to talk, or the on-screen Talk button.
+
+### Nicolai Electronics Tanmatsu
+
+- ESP32-P4 with 16 MB flash and 32 MB PSRAM, Wi-Fi on its ESP32-C6 over
+  ESP-Hosted, power-cycled through the coprocessor at boot. Board support is
+  [badge-bsp](https://github.com/badgeteam/esp32-component-badge-bsp).
+- The 800x480 LCD in landscape and the full keyboard: arrows and Tab move
+  between controls, Enter presses, Esc (or Backspace outside a text field)
+  goes back, and the volume keys or F5/F6 set the volume. **Hold Space** to
+  talk when no text field has focus, or **F1** from anywhere. The **Power**
+  button is the screen button, and any key wakes the screensaver.
+- The Tanmatsu has **no microphone**: plug a USB audio adapter or headset into
+  the USB-A port to talk. Without one, playback is the ES8156 DAC into the
+  speaker and headphone jack.
+- Flashing this firmware replaces the badge.team launcher;
+  [recovery.tanmatsu.cloud](https://recovery.tanmatsu.cloud) puts it back.
+
+### LilyGO T-Deck / T-Deck Plus
+
+- ESP32-S3 with 16 MB flash and 8 MB PSRAM, using the S3's own Wi-Fi.
+- The 320x240 touch LCD with the compact layout. The keyboard types into text
+  fields; **hold Space** to talk when no text field has focus, or use the Talk
+  button on screen. Any key wakes the screensaver.
+- Audio is the ES7210 microphone ADC and the MAX98357A speaker amplifier. The
+  LoRa radio and GPS are left off.
+
+### Seeed Wio Tracker L2
+
+- ESP32-S3 with 16 MB flash and 8 MB PSRAM, using the S3's own Wi-Fi.
+- 320x240 NV3031B LCD with GT911 touch and the on-screen keyboard. Hold the
+  **user button** (GPIO0) to talk, or the Talk button on screen.
+- Audio is the ES8311 DAC and the ES7243E microphone ADC; the battery is read
+  through the ADS1115. The LoRa radio and GNSS stay off.
+
+### M5Stack Cardputer-Adv
+
+- ESP32-S3 with **8 MB flash and no PSRAM** (`partitions_8mb.csv`: two 3 MB
+  app slots). Everything shares internal RAM, so the build is trimmed
+  (`CONFIG_M17_LOW_MEMORY`): at most 600 reflectors from the hostfile, a
+  leaner Wi-Fi driver, dynamic TLS and FAT buffers, and smaller fonts.
+- The 240x135 LCD above the keyboard. **Hold Space** to talk (unless typing),
+  or hold **G0**. The arrows are fn+; . , / (plain ; . , / when no text field
+  has focus), **`** or Backspace goes back, and - / = set the volume. Any key
+  wakes the screensaver.
+- Audio is the ES8311 codec: the MEMS microphone and the speaker.
+
+### Waveshare ESP32-S3-LR1121-OLED-1.54
+
+- ESP32-S3 with 16 MB flash and 8 MB PSRAM, using the S3's own Wi-Fi. The
+  LR1121 LoRa radio is unused (held deselected).
+- A 1.54" 128x64 SSD1309 OLED and four buttons, with its own small UI
+  (`ui_oled.c`) instead of the touch screens: the reflector and module, link
+  state, who is talking (or TX), Wi-Fi and battery. Setup that needs typing
+  (Wi-Fi, callsign, reflectors) is done on the web config page.
+
+  | Button | Home | Menus |
+  | --- | --- | --- |
+  | **PTT** | hold to talk; wakes the screen and leaves any menu | |
+  | **MENU** | the menu (link a reflector from favourites, recent or the full list, then a module; unlink; volume) / hold: Info (IP, config URL, access code) | next / hold: 10 down |
+  | **BOOT** | volume up / hold: screen off | select / hold: back |
+  | **PWR** | volume down (held 3 s it switches the board off) | previous |
+
+- The screen goes dark after 60 s without a button press; someone talking
+  lights it. If Wi-Fi has had no address for 60 s, the setup hotspot comes up
+  alongside the retries; **holding MENU and BOOT for 3 s** starts it at any
+  time, for 10 minutes.
+- The motor buzzes when someone starts talking.
+- Audio is the ES8311 DAC into the speaker amplifier and the ES7210 microphone
+  ADC (two microphones, averaged); the battery is read through the BQ27220
+  fuel gauge.
+
 ## Build
 
 PlatformIO downloads and manages ESP-IDF itself:
 
 ```bash
 git clone --recursive https://github.com/oumike/scheff-m17.git
-scripts/build-upload-monitor.sh --just-build    # compile only
+scripts/build-upload-monitor.sh --just-build    # compile only (Tab5)
+scripts/build-upload-monitor.sh --tdeck --just-build   # another board, by env
 scripts/build-upload-monitor.sh                 # build + flash + monitor
 scripts/build-upload-monitor.sh --port /dev/cu.usbmodem1101
 scripts/build-upload-monitor.sh --fullclean     # fullclean first
@@ -81,8 +173,13 @@ protobuf-c submodule.
   projects' `espressif32` versions don't replace the pioarduino platform.
 - ESP-IDF needs build paths without spaces. The script builds in
   `~/.platformio-p4/build/scheff-m17`; `M17_BUILD_DIR` overrides that.
-- With plain ESP-IDF (v5.5.4+), add the Tab5 defaults:
-  `idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.pio.tab5.defaults" set-target esp32p4 build`.
+- Each env writes its own `sdkconfig.<env>`. The defaults are layered:
+  `sdkconfig.defaults`, then ESP-IDF's per-chip `sdkconfig.defaults.esp32p4`
+  or `.esp32s3`, then the env's `sdkconfig.pio.*.defaults` (see
+  `platformio.ini`). Two envs can't build at once in the same checkout: they
+  share `managed_components/`.
+- With plain ESP-IDF (v5.5.4+), add the board's defaults, e.g. for the Tab5:
+  `idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.pio.defaults;sdkconfig.pio.p4.defaults;sdkconfig.pio.tab5.defaults" set-target esp32p4 build`.
 - If boot fails with a chip-revision error, enable
   `ESP32P4_SELECTS_REV_LESS_V3` in menuconfig.
 
@@ -107,14 +204,15 @@ backlight.
 
 ### Releases
 
-Actions → **Release** builds the Tab5, signs the over-the-air image, tags
-`vX.Y.Z` from `VERSION`, and publishes:
+Actions → **Release** builds every board, signs the over-the-air images, tags
+`vX.Y.Z` from `VERSION`, and publishes, for each `<env>` in the table at the
+top:
 
 | Asset | Use |
 | --- | --- |
-| `scheff-m17-tab5-vX.Y.Z.bin` | Full image for `esptool.py write_flash 0x0` |
-| `scheff-m17-tab5-vX.Y.Z-app.bin` | App only (`ota_0`, `0x20000`), for [bmorcelli's Launcher](https://github.com/bmorcelli/Launcher) (category `tab5`) |
-| `scheff-m17-tab5-vX.Y.Z-ota.bin` (+ `.sig`) | The same app image and its signature, fetched by [over-the-air updates](#over-the-air-updates) |
+| `scheff-m17-<env>-vX.Y.Z.bin` | Full image for `esptool.py write_flash 0x0` |
+| `scheff-m17-<env>-vX.Y.Z-app.bin` | App only (`ota_0`, `0x20000`), for [bmorcelli's Launcher](https://github.com/bmorcelli/Launcher) |
+| `scheff-m17-<env>-vX.Y.Z-ota.bin` (+ `.sig`) | The same app image and its signature, fetched by [over-the-air updates](#over-the-air-updates) |
 
 The release then builds `scheff-m17-cardputer-zero-vX.Y.Z_arm64.deb` from the
 tag, attaches it, and submits it to the CardputerZero App Store
@@ -304,10 +402,17 @@ main/
   ota.*            signed over-the-air updates from GitHub releases
   ota_logic.*      release tag parsing and version comparison (no I/O)
   ui*.c            LVGL screens: Wi-Fi, Account, Home, Chat, screensaver
-  *_tab5.c         Tab5 board, display and audio
+  ui_oled.c        the Waveshare's OLED UI (timing rules in oled_logic.*)
+  board*.c display*.c audio*.c sdcard*.c
+                   per board: board.c/display.c/audio.c are the T-Display-P4,
+                   *_tab5, *_tanmatsu, *_tdeck, *_wio_l2, *_cardputer_adv,
+                   *_waveshare the others (CMakeLists.txt picks them)
+  ptt*.c keys_*.c  push-to-talk buttons and physical keyboards
+  board.h          pins and names for every board
   usb_audio.*      USB headset (UAC host)
   net_wifi.*       ESP-Hosted Wi-Fi, SNTP
   sdcard.*         microSD at /sdcard
+linux/             the CardputerZero app: ESP-IDF shims, *_cp0.c HAL, packaging
 components/codec2  Codec 2 3200/1600 (LGPL-2.1, see below)
 third_party/esp_hosted  ESP-Hosted fork (submodule)
 tests/             host unit tests (compiled with the system C compiler)
@@ -329,6 +434,8 @@ and UBSan. They cover:
 - the UI flows
 - OTA release tag parsing and version comparison
 - USB audio
+- the Waveshare OLED UI's button and screen timing rules
+- the CardputerZero's keys (these run inside the Linux build container)
 
 ## Credits and licences
 
@@ -341,5 +448,7 @@ and UBSan. They cover:
   [mrefd's packet description](https://github.com/n7tae/mrefd/blob/master/Packet-Description.md).
 - **The reflector hostfile** is published by the M17 Project under CC-BY-4.0
   and is downloaded at runtime, not shipped.
-- **Tab5 support** comes from M5Stack's BSP, M5Unified/M5GFX, scheff-zello
-  and scheff-echolink.
+- **Board support** comes from scheff-zello and scheff-echolink, with
+  M5Stack's BSP and M5Unified/M5GFX (Tab5, Cardputer-Adv), LilyGO's examples
+  (T-Display-P4, T-Deck), badge.team's badge-bsp (Tanmatsu), Seeed's (Wio
+  Tracker L2) and Waveshare's (ESP32-S3-LR1121-OLED) board documentation.
