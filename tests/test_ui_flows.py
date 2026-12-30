@@ -71,6 +71,7 @@ size_t m17_client_get_heard(m17_heard_t *out, size_t max) {
 // The screensaver (ui_saver.c) only draws over the UI; these flows run awake.
 void ui_saver_init(void) {}
 bool ui_saver_active(void) { return false; }
+bool ui_saver_key(void) { return false; }
 size_t server_list_count(void) { return 0; }
 size_t server_list_favorite_count(void) { return 0; }
 size_t server_list_search(const char *query, server_entry_t *out, size_t max) { return 0; }

@@ -185,7 +185,7 @@ bool ui_text_field_focused(void)
 void ui_text_field_key(char c)
 {
     if (!s_started || !display_lock()) return;
-    lv_obj_t *ta = focused_field();
+    lv_obj_t *ta = ui_saver_key() ? NULL : focused_field();
     if (ta) {
         if (c == '\n') {
             lv_obj_send_event(ta, LV_EVENT_READY, NULL);

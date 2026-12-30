@@ -28,8 +28,9 @@ static const char *TAG = "saver";
 #define MOVE_EVERY     2                 // ticks per bounce step
 #define TEXT_EVERY     20                // ticks per status refresh
 
-#define PLANT 220
-#define BOX_W 480
+// Sized for the Tab5; smaller screens get a smaller plant and a narrower box.
+#define PLANT LV_MIN(220, DISPLAY_V_RES / 2)
+#define BOX_W LV_MIN(480, DISPLAY_H_RES)
 #define STEP  2
 
 typedef enum { SAVER_OFF, SAVER_ON, SAVER_DARK } saver_state_t;
@@ -192,6 +193,13 @@ static void relight(void)
 bool ui_saver_active(void)
 {
     return s_state != SAVER_OFF;
+}
+
+bool ui_saver_key(void)
+{
+    if (s_state == SAVER_OFF) return false;
+    wake("key");
+    return true;
 }
 
 // ---- the screen button -----------------------------------------------------

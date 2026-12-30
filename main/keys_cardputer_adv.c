@@ -346,6 +346,7 @@ static void release(uint8_t num)
 
 static void key_down(uint8_t num, const char *cell)
 {
+    if (ui_saver_key()) return;
     refresh_group();
     lv_obj_t *f = focused();
     bool in_text = is_type(f, &lv_textarea_class);

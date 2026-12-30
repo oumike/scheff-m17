@@ -9,6 +9,10 @@ void ui_start(void);
 // True while the screensaver (or the dark screen after it) is up.
 bool ui_saver_active(void);
 
+// A key on a physical keyboard was pressed. If the screensaver is up, wakes
+// the UI and returns true: the key is used up. Call with the display lock held.
+bool ui_saver_key(void);
+
 // A physical keyboard has answered (the T-Deck's): text fields stop opening
 // the on-screen keyboard. Safe from any task.
 void ui_hw_keyboard_present(void);
