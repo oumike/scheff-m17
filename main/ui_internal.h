@@ -70,6 +70,33 @@
 #define UI_COMPACT_LIST_H   60
 #define UI_LETTER_W         44
 #define UI_COMPACT_INFO_H   28
+#elif CONFIG_M17_BOARD_TANMATSU
+// 800x480 landscape with a full keyboard (keys_tanmatsu.c) and no touch: the
+// S3s' compact layout at desktop sizes, as scheff-zello lays it out.
+#define UI_COMPACT          1
+#define UI_HW_KEYBOARD      1
+#define UI_PAD              8
+#define UI_GAP              8
+#define UI_BTN_H            44
+#define UI_FIELD_H          40
+#define UI_RADIUS           8
+#define UI_SAFE_TOP         0
+#define UI_SAFE_BOTTOM      0
+#define UI_FONT_SMALL       (&lv_font_montserrat_16)
+#define UI_FONT             (&lv_font_montserrat_20)
+#define UI_FONT_TITLE       (&lv_font_montserrat_28)
+#define UI_STATUS_BAR_W     190
+#define UI_STATUS_BAR_H     32
+#define UI_SPINNER_SIZE     48
+#define UI_ICON_BUTTON_SIZE 40
+#define UI_EDIT_BUTTON_H    36
+#define UI_CLEAR_BUTTON_W   40
+#define UI_CHAT_TALK_H      70
+#define UI_SLIDER_H         16
+#define UI_VOLUME_VALUE_W   52
+#define UI_COMPACT_LIST_H   260
+#define UI_LETTER_W         120
+#define UI_COMPACT_INFO_H   110
 #elif CONFIG_IDF_TARGET_ESP32S3
 #define UI_COMPACT          1
 #define UI_PAD              6

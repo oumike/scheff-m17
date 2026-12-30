@@ -30,6 +30,10 @@ bool display_windowed(void);
 // 5" LCD (720x1280 portrait, MIPI-DSI): ST7123, ST7121 or ILI9881C.
 #define DISPLAY_H_RES 720
 #define DISPLAY_V_RES 1280
+#elif CONFIG_M17_BOARD_TANMATSU
+// ST7701 4" LCD (480x800 portrait), turned landscape.
+#define DISPLAY_H_RES 800
+#define DISPLAY_V_RES 480
 #else
 // RM69A10 4.1" AMOLED (568x1232 portrait, MIPI-DSI).
 #define DISPLAY_H_RES 568

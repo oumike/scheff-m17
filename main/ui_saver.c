@@ -6,7 +6,10 @@
 //
 // The Tab5 has no spare button, so touch stands in for one: a tap on a dark
 // screen lights the screensaver again, and a two-second hold wakes the UI,
-// which is the one input a pocket doesn't produce.
+// which is the one input a pocket doesn't produce. On the Tanmatsu (no touch)
+// the power button is the screen button instead, as in scheff-zello: a tap
+// puts the screensaver up or relights a dark screen, a hold wakes the UI; any
+// key wakes it too.
 
 #include <math.h>
 #include <stdio.h>
@@ -17,6 +20,9 @@
 #include "onboard.h"
 #include "ui.h"
 #include "ui_internal.h"
+#if CONFIG_M17_BOARD_TANMATSU
+#include "keys_tanmatsu.h"
+#endif
 
 static const char *TAG = "saver";
 
@@ -204,6 +210,27 @@ bool ui_saver_key(void)
 
 // ---- the screen button -----------------------------------------------------
 
+#if CONFIG_M17_BOARD_TANMATSU
+
+static bool button_down(void)
+{
+    return tanmatsu_keys_power_button();
+}
+
+static void button_tap(void)
+{
+    if (s_state == SAVER_OFF) show("button");
+    else if (s_state == SAVER_DARK) relight();
+}
+
+static void button_hold(void)
+{
+    // Already awake: the hold is spent, so letting go isn't a tap.
+    if (s_state != SAVER_OFF) wake("button held");
+}
+
+#else
+
 static lv_indev_t *touch_indev(void)
 {
     for (lv_indev_t *i = lv_indev_get_next(NULL); i; i = lv_indev_get_next(i)) {
@@ -242,6 +269,8 @@ static void button_hold(void)
     // The finger that woke it is still down: don't let it press the UI.
     lv_indev_wait_release(touch_indev());
 }
+
+#endif
 
 static void button_poll(void)
 {

@@ -84,11 +84,12 @@
 // Nicolai Electronics Tanmatsu. Most of the hardware (display, keyboard,
 // backlight, power, the C6 radio's power, the ES8156 DAC) is reached through
 // badge.team's badge-bsp; these are only what the BSP leaves to us. There is
-// no talk button (and no microphone): BOARD_BOOT_BUTTON stays undefined.
+// no talk button (Space and F1 talk, keys_tanmatsu.c) and no microphone:
+// BOARD_BOOT_BUTTON stays undefined, and talking needs a USB headset.
 #define BOARD_NAME           "Nicolai Electronics Tanmatsu"
 #define BOARD_HOSTNAME       "scheff-m17-tanmatsu"
 #define BOARD_AP_SSID_PREFIX "Scheff-M17-Tanmatsu"
-#define BOARD_PTT_HINT       "the on-screen Talk button"
+#define BOARD_PTT_HINT       "the Space bar"
 
 // microSD on SDMMC slot 0 in 4-bit mode (IO MUX pins CLK 43, CMD 44, D0-D3
 // 39-42), powered by the P4's on-chip LDO channel 4.
