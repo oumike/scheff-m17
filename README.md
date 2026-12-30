@@ -86,6 +86,25 @@ protobuf-c submodule.
 - If boot fails with a chip-revision error, enable
   `ESP32P4_SELECTS_REV_LESS_V3` in menuconfig.
 
+### M5Stack CardputerZero (Linux)
+
+The CardputerZero runs Scheff M17 as a Linux app (aarch64, Debian trixie)
+from `linux/`: the shared `main/` sources plus Codec 2 build against ESP-IDF
+shims in `linux/compat/`. Builds run in an arm64 Debian trixie container
+(Docker; native on Apple Silicon and arm64 Linux):
+
+```bash
+scripts/build-cardputer-zero.sh          # build + ctest (keyboard tests)
+scripts/build-cardputer-zero.sh --deb    # also dist/scheff-m17-cardputer-zero-vX.Y.Z_arm64.deb
+scripts/build-cardputer-zero.sh --clean  # from scratch
+```
+
+Hold Space to talk. Wi-Fi is left to the OS (NetworkManager), the web
+config listens on port 8573, settings live in `~/.config/scheff-m17` and data
+in `~/.local/share/scheff-m17`. Updates come from the app store instead of
+over-the-air, and the screensaver blanks the screen without switching off the
+backlight.
+
 ### Releases
 
 Actions → **Release** builds the Tab5, signs the over-the-air image, tags
@@ -96,6 +115,12 @@ Actions → **Release** builds the Tab5, signs the over-the-air image, tags
 | `scheff-m17-tab5-vX.Y.Z.bin` | Full image for `esptool.py write_flash 0x0` |
 | `scheff-m17-tab5-vX.Y.Z-app.bin` | App only (`ota_0`, `0x20000`), for [bmorcelli's Launcher](https://github.com/bmorcelli/Launcher) (category `tab5`) |
 | `scheff-m17-tab5-vX.Y.Z-ota.bin` (+ `.sig`) | The same app image and its signature, fetched by [over-the-air updates](#over-the-air-updates) |
+
+The release then builds `scheff-m17-cardputer-zero-vX.Y.Z_arm64.deb` from the
+tag, attaches it, and submits it to the CardputerZero App Store
+(`app-store.yml`, run by hand to resubmit a tag; it needs the `store`
+environment's `CZDEV_CREDENTIALS` secret, the maintainer's
+`~/.czdev/credentials`).
 
 Launcher's partition table has no `storage` partition, so under Launcher the
 reflector lists live on the microSD card in `/sdcard/m17/`.

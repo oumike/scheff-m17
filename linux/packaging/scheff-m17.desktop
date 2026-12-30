@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[Desktop Entry]
+Name=Scheff M17
+Exec=/usr/share/APPLaunch/bin/scheff-m17
+Terminal=false
+Icon=share/images/scheff-m17.png
+Type=Application

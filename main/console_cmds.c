@@ -60,11 +60,13 @@ static int cmd_status(int argc, char **argv)
     printf("USB headset: mic %s, earphones %s\n", usb_audio_mic_ready() ? "in use" : "none",
            usb_audio_speaker_ready() ? "in use" : "none");
 #endif
+#if !CONFIG_M17_LINUX
     printf("Memory: internal %u KB free (largest %u KB), DMA %u KB, PSRAM %u KB\n",
            (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
            (unsigned)(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024),
            (unsigned)(heap_caps_get_free_size(MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL) / 1024),
            (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
+#endif
     return 0;
 }
 
@@ -259,6 +261,9 @@ void console_start(void)
 #elif CONFIG_ESP_CONSOLE_USB_CDC
     esp_console_dev_usb_cdc_config_t hw = ESP_CONSOLE_DEV_CDC_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_console_new_repl_usb_cdc(&hw, &rc, &repl));
+#elif CONFIG_M17_LINUX
+    // stdin when run from a terminal; nothing under the launcher.
+    ESP_ERROR_CHECK(esp_console_new_repl_stdio(&rc, &repl));
 #elif CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG
     esp_console_dev_usb_serial_jtag_config_t hw = ESP_CONSOLE_DEV_USB_SERIAL_JTAG_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_console_new_repl_usb_serial_jtag(&hw, &rc, &repl));

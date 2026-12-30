@@ -36,11 +36,14 @@ void app_main(void)
     audio_set_mic_gain(g_settings.mic_gain);
 
     ESP_ERROR_CHECK(net_wifi_init());
+#if !CONFIG_M17_LINUX
+    // On Linux the OS (NetworkManager) brings Wi-Fi up.
     if (g_settings.wifi_ssid[0]) {
         net_wifi_connect(g_settings.wifi_ssid, g_settings.wifi_pass);
     } else {
         ESP_LOGW(TAG, "no Wi-Fi configured: set it up on screen, or use 'wifi <ssid> <password>'");
     }
+#endif
 
     web_config_start();
     ota_start();

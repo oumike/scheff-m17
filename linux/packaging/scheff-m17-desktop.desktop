@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The desktop session's menu entry: opens Scheff M17 in a window.
+# Installed to /usr/share/scheff-m17/; the app copies it to
+# ~/.local/share/applications at each start. TryExec hides it once the
+# package is removed.
+[Desktop Entry]
+Name=Scheff M17
+Comment=M17 digital voice client for amateur radio
+TryExec=/usr/share/APPLaunch/bin/scheff-m17
+Exec=/usr/share/APPLaunch/bin/scheff-m17
+Icon=/usr/share/scheff-m17/scheff-m17.png
+Terminal=false
+Type=Application
+Categories=HamRadio;
+StartupWMClass=scheff-m17
