@@ -10,6 +10,13 @@
 // net_wifi_init().
 esp_err_t web_config_start(void);
 
+// After onboarding the setup hotspot (with its captive DNS) can also be
+// started on request: the Waveshare LR1121's Wi-Fi fallback and its menu. Such
+// a hotspot stays up until web_config_hotspot_stop() or a restart (saving
+// Wi-Fi restarts). Stopping leaves an onboarding hotspot alone.
+esp_err_t web_config_hotspot_start(void);
+void web_config_hotspot_stop(void);
+
 // For the device UI only; never include this in HTTP responses or backups.
 const char *web_config_access_code(void);
 

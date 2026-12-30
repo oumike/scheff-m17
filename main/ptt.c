@@ -5,6 +5,9 @@
 #include "driver/gpio.h"
 #include "board.h"
 #include "m17_client.h"
+#if CONFIG_M17_BOARD_WAVESHARE_LR1121
+#include "ui.h"
+#endif
 
 #ifdef BOARD_BOOT_BUTTON
 
@@ -17,6 +20,12 @@ static void ptt_task(void *arg)
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(10));
         bool now = gpio_get_level(BOARD_BOOT_BUTTON) == 0;
+#if CONFIG_M17_BOARD_WAVESHARE_LR1121
+        // A dedicated talk button: it wakes the OLED and talks at once.
+        static bool s_raw_down;
+        if (now && !s_raw_down) ui_oled_wake();
+        s_raw_down = now;
+#endif
         if (now == pressed) {
             stable = 0;
             continue;

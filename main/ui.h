@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include "sdkconfig.h"
 
 // Touch UI. Call after display_init(), net_wifi_init() and server_list_init().
 // Boots to Wi-Fi setup when no network is saved, otherwise to the home screen.
@@ -21,3 +22,9 @@ bool ui_text_field_focused(void);
 // '\n' to finish (as the on-screen keyboard's OK). Takes the display lock;
 // does nothing when no field has the focus.
 void ui_text_field_key(char c);
+
+#if CONFIG_M17_BOARD_WAVESHARE_LR1121
+// The PTT button was pressed: wake the OLED and leave any menu (talking is
+// never blocked on this board). Safe to call from any task.
+void ui_oled_wake(void);
+#endif

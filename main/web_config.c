@@ -55,6 +55,8 @@ extern const char index_html_end[] asm("_binary_index_html_end");
 static httpd_handle_t s_httpd;
 static volatile bool s_dns_run;
 static bool s_ap_stop_pending;
+// A hotspot started with web_config_hotspot_start(): its owner stops it.
+static volatile bool s_ap_on_request;
 static char s_access_code[AUTH_CODE_BYTES * 2 + 1];
 static char s_session_token[AUTH_TOKEN_BYTES * 2 + 1];
 static unsigned s_auth_failures;
@@ -1050,6 +1052,29 @@ static void onboard_changed(void)
         s_ap_stop_pending = true;
         if (xTaskCreate(ap_stop_task, "web_ap_stop", 3072, NULL, 3, NULL) != pdPASS) s_ap_stop_pending = false;
     }
+}
+
+esp_err_t web_config_hotspot_start(void)
+{
+    if (net_wifi_ap_active()) return ESP_OK;
+    esp_err_t err = net_wifi_ap_start();
+    if (err != ESP_OK) return err;
+    s_ap_on_request = true;
+    if (!s_dns_run) {
+        s_dns_run = true;
+        if (xTaskCreate(dns_task, "web_dns", 3072, NULL, 4, NULL) != pdPASS) s_dns_run = false;
+    }
+    ESP_LOGI(TAG, "setup hotspot up (on request)");
+    return ESP_OK;
+}
+
+void web_config_hotspot_stop(void)
+{
+    if (!s_ap_on_request) return;
+    s_ap_on_request = false;
+    s_dns_run = false;
+    net_wifi_ap_stop();
+    ESP_LOGI(TAG, "setup hotspot down (on request)");
 }
 
 esp_err_t web_config_start(void)
