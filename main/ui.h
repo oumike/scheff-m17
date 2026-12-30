@@ -9,6 +9,11 @@ void ui_start(void);
 // True while the screensaver (or the dark screen after it) is up.
 bool ui_saver_active(void);
 
+// A key pressed on a physical keyboard: wakes the screen if the screensaver
+// is up and returns true (the key is then spent). Call from LVGL's task (an
+// input device's read callback).
+bool ui_saver_key(void);
+
 // A physical keyboard has answered (the T-Deck's): text fields stop opening
 // the on-screen keyboard. Safe from any task.
 void ui_hw_keyboard_present(void);
