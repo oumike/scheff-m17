@@ -9,10 +9,10 @@
 //   PWR   volume up (held 3 s it is the hardware power switch)
 //   MENU+BOOT held 3 s: the setup hotspot, for 10 minutes
 //
-// Menus (reflector, module, ...):
-//   MENU  next / long: 10 down
-//   PWR   previous
-//   BOOT  select / long: back
+// Menus (reflector, module, ...), BOOT being the left button and PWR the right:
+//   BOOT  up / long: 10 up
+//   MENU  select / long: back
+//   PWR   down / long: 10 down (well short of PWR's 3 s power-off)
 //
 // One task polls the buttons every 10 ms and redraws when something changed
 // or once a second. The timing rules live in oled_logic.c. Everything that
@@ -370,6 +370,9 @@ static void build(void)
     s_page = box(scr, 0, 0, DISPLAY_H_RES, DISPLAY_V_RES, DARK);
     s_page_title = text(s_page, &lv_font_unscii_8, 0, 0, DISPLAY_H_RES, LIT);
     for (int i = 0; i < 4; i++) s_lines[i] = text(s_page, &lv_font_unscii_8, 0, 16 + i * 12, DISPLAY_H_RES, LIT);
+    // The first line can hold a Wi-Fi name, up to 32 characters.
+    lv_label_set_long_mode(s_lines[0], LV_LABEL_LONG_MODE_SCROLL_CIRCULAR);
+    lv_obj_set_style_anim_duration(s_lines[0], lv_anim_speed(SCROLL_PX_S), 0);
 
     // Menus: an inverted title and five rows, the selected one inverted.
     s_menu_page = box(scr, 0, 0, DISPLAY_H_RES, DISPLAY_V_RES, DARK);
@@ -488,7 +491,9 @@ static void draw_info(void)
     char ip[16];
     lv_label_set_text_fmt(s_page_title, "Info %s", g_settings.callsign);
     lv_label_set_text(s_lines[0], g_settings.wifi_ssid[0] ? g_settings.wifi_ssid : "no Wi-Fi");
-    if (net_wifi_sta_ip(ip, sizeof(ip))) lv_label_set_text_fmt(s_lines[1], "http://%s", ip);
+    // Just the address: "http://" plus an IP is more than the 16 characters a
+    // line holds, and browsers add it themselves.
+    if (net_wifi_sta_ip(ip, sizeof(ip))) lv_label_set_text(s_lines[1], ip);
     else lv_label_set_text(s_lines[1], "no IP");
     lv_label_set_text_fmt(s_lines[2], "code %s", web_config_access_code());
     lv_label_set_text_fmt(s_lines[3], "v%s", esp_app_get_description()->version);
@@ -498,9 +503,9 @@ static void draw_volume(void)
 {
     lv_label_set_text(s_page_title, "Volume");
     lv_label_set_text_fmt(s_lines[0], "%u%%", g_settings.volume);
-    lv_label_set_text(s_lines[1], "MENU  louder");
-    lv_label_set_text(s_lines[2], "PWR   quieter");
-    lv_label_set_text(s_lines[3], "BOOT  done");
+    lv_label_set_text(s_lines[1], "BOOT  quieter");
+    lv_label_set_text(s_lines[2], "PWR   louder");
+    lv_label_set_text(s_lines[3], "MENU  done");
 }
 
 static void menu_row_text(int i, char *buf, size_t size)
@@ -839,17 +844,15 @@ static void on_event(btn_event_t ev, char which, uint32_t now)
         if (ev == BTN_SHORT) s_view = VIEW_HOME;
         break;
     case VIEW_VOLUME:
-        if (which == 'M' && ev == BTN_SHORT) change_volume(VOLUME_STEP, now);
-        else if (which == 'P' && ev == BTN_SHORT) change_volume(-VOLUME_STEP, now);
-        else if (which == 'B') menu_open(MENU_MAIN, s_main_sel);
+        if (which == 'P' && ev == BTN_SHORT) change_volume(VOLUME_STEP, now);
+        else if (which == 'B' && ev == BTN_SHORT) change_volume(-VOLUME_STEP, now);
+        else if (which == 'M') menu_open(MENU_MAIN, s_main_sel);
         break;
     case VIEW_MENU:
         switch (which) {
-        case 'M': menu_move(ev == BTN_LONG ? PAGE_JUMP : 1); break;
-        case 'P':
-            if (ev == BTN_SHORT) menu_move(-1);
-            break;
-        case 'B':
+        case 'B': menu_move(ev == BTN_LONG ? -PAGE_JUMP : -1); break;
+        case 'P': menu_move(ev == BTN_LONG ? PAGE_JUMP : 1); break;
+        case 'M':
             if (ev == BTN_LONG) menu_back();
             else menu_select(now);
             break;
