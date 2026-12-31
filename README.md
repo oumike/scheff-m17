@@ -217,8 +217,8 @@ at the top:
 
 | Asset | Use |
 | --- | --- |
-| `scheff-m17-<env>-vX.Y.Z.bin` | Full image for `esptool.py write_flash 0x0` |
-| `scheff-m17-<env>-vX.Y.Z-app.bin` | App only (`ota_0`, `0x20000`), for [bmorcelli's Launcher](https://github.com/bmorcelli/Launcher) |
+| `scheff-m17-<env>-vX.Y.Z.bin` | Full image for `esptool.py write_flash 0x0`, and the one to install with [bmorcelli's Launcher](https://github.com/bmorcelli/Launcher) |
+| `scheff-m17-<env>-vX.Y.Z-app.bin` | App only (`ota_0`, `0x20000`) |
 | `scheff-m17-<env>-vX.Y.Z-ota.bin` (+ `.sig`) | The same app image and its signature, fetched by [over-the-air updates](#over-the-air-updates) |
 
 The release then builds `scheff-m17-cardputer-zero-vX.Y.Z_arm64.deb` from the
@@ -228,8 +228,23 @@ It also submits the `.deb` to the CardputerZero App Store (`app-store.yml`,
 which can be run by hand to retry; it needs the `store` environment's
 `CZDEV_CREDENTIALS` secret, the maintainer's `~/.czdev/credentials`).
 
-Launcher's partition table has no `storage` partition, so under Launcher the
-reflector lists live on the microSD card in `/sdcard/m17/`.
+Launcher lists the full images per board from LauncherHub:
+
+| Board | Launcher category |
+| --- | --- |
+| `tdeck` | `t-deck` |
+| `tab5` | `tab5` |
+| `tdisplay-p4` | `t-display-p4` |
+| `wio-tracker-l2` | `seeedstudio_wio_tracker_l2` |
+| `cardputer-adv` | `cardputer-adv` |
+
+The Tanmatsu and the Waveshare LR1121 board have no Launcher port. Under
+Launcher the device runs Launcher's partition table. Installed from the full
+image (from LauncherHub or the SD card), Launcher reads our partition table
+and adds a 448 KB `storage` FAT partition for the reflector lists. Installed
+from the `-app.bin` there is none, and the lists live on the microSD card in
+`/sdcard/m17/`. Over-the-air updates are off under Launcher (it keeps itself
+in one of the app slots); update from Launcher instead.
 
 `scripts/package-firmware.py` copies a build's images to `dist/` under these
 names after checking the bootloader and partition table offsets (and that the
