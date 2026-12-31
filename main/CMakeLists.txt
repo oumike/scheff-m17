@@ -18,7 +18,7 @@ if(IDF_TARGET STREQUAL "esp32s3")
                             "sdcard_tdeck.c" ${UI_SRCS})
      elseif(CONFIG_M17_BOARD_WAVESHARE_LR1121)
           set(PLATFORM_SRCS "board_waveshare.c" "display_waveshare.c" "audio_waveshare.c"
-                            "ptt.c" "sdcard_wio_l2.c" "ui_oled.c" "oled_logic.c")
+                            "ptt.c" "sdcard_none.c" "ui_oled.c" "oled_logic.c")
      else()
           set(PLATFORM_SRCS "board_tdeck.c" "display_tdeck.c" "audio_tdeck.c"
                             "ptt_tdeck.c" "sdcard_tdeck.c" ${UI_SRCS})

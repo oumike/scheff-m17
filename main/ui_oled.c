@@ -62,6 +62,9 @@ static const char *TAG = "ui_oled";
 #define SHIFT_MS 300000u        // burn-in shift period
 #define CONNECT_TIMEOUT_MS 10000
 #define VOLUME_STEP 10
+// Text too long for its line (the reflector, a talker's name) scrolls by,
+// about 2 characters a second.
+#define SCROLL_PX_S 16
 #define VIBRATE_MS 150
 #define LIST_MAX 1000           // reflectors in one menu list
 #define ITEMS_MAX 32            // entries in the other menus
@@ -356,8 +359,11 @@ static void build(void)
     lv_obj_set_style_text_align(s_battery, LV_TEXT_ALIGN_RIGHT, 0);
     s_where = text(s_home, &lv_font_unscii_8, 0, 14, DISPLAY_H_RES, LIT);
     lv_obj_set_style_text_align(s_where, LV_TEXT_ALIGN_CENTER, 0);
+    lv_label_set_long_mode(s_where, LV_LABEL_LONG_MODE_SCROLL_CIRCULAR);
+    lv_obj_set_style_anim_duration(s_where, lv_anim_speed(SCROLL_PX_S), 0);
     s_big = text(s_home, &lv_font_unscii_16, 0, 29, DISPLAY_H_RES, LIT);
     lv_obj_set_style_text_align(s_big, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_anim_duration(s_big, lv_anim_speed(SCROLL_PX_S), 0);
     s_status = text(s_home, &lv_font_unscii_8, 0, 55, DISPLAY_H_RES, LIT);
 
     // Setup, Info and Volume: a title and four lines.
@@ -434,6 +440,11 @@ static void draw_home(const m17_status_t *st, uint32_t now)
     lv_obj_set_style_text_font(s_big, font, 0);
     lv_obj_set_height(s_big, lv_font_get_line_height(font));
     lv_obj_set_y(s_big, font == &lv_font_unscii_16 ? 29 : 33);
+    // LVGL only scrolls when the name does not fit, and keeps its place when
+    // the same text is set again on the next redraw.
+    bool talker = !st->ptt && st->talker[0] && (st->receiving || st->state == M17_CONNECTED);
+    lv_label_long_mode_t mode = talker ? LV_LABEL_LONG_MODE_SCROLL_CIRCULAR : LV_LABEL_LONG_MODE_DOTS;
+    if (lv_label_get_long_mode(s_big) != mode) lv_label_set_long_mode(s_big, mode);
     lv_label_set_text(s_big, buf);
 
     // At most 8 characters before " vol 100", so it fits the 16-character line.

@@ -134,7 +134,8 @@ The same applies to the Tanmatsu.
   LR1121 LoRa radio is unused (held deselected).
 - A 1.54" 128x64 SSD1309 OLED and four buttons, with its own small UI
   (`ui_oled.c`) instead of the touch screens: the reflector and module, link
-  state, who is talking (or TX), Wi-Fi and battery. Setup that needs typing
+  state, who is talking (or TX), Wi-Fi and battery. A reflector line or
+  talker name too long for the screen scrolls by. Setup that needs typing
   (Wi-Fi, callsign, reflectors) is done on the web config page.
 
   | Button | Home | Menus |
@@ -149,6 +150,9 @@ The same applies to the Tanmatsu.
   alongside the retries; **holding MENU and BOOT for 3 s** starts it at any
   time, for 10 minutes.
 - The motor buzzes when someone starts talking.
+- There is no microSD slot: backups are downloaded and imported on the web
+  config page (its SD card buttons are hidden), and the reflector list lives
+  in flash.
 - Audio is the ES8311 DAC into the speaker amplifier and the ES7210 microphone
   ADC (two microphones, averaged); the battery is read through the BQ27220
   fuel gauge.
@@ -340,11 +344,14 @@ need one USB flash.
   every start. Five wrong tries block login for 30 seconds.
 - **Until Wi-Fi connects**, the device runs an open hotspot named
   `Scheff-M17-Tab5-XXXX`.
-  - Phones open the page by themselves; otherwise browse to
-    `http://192.168.4.1`.
+  - Join it, then browse to `http://192.168.4.1`. There is no captive
+    portal, so phones don't open the page on their own.
   - Afterwards the page is at `http://<device IP>`.
 - **The page sets** Wi-Fi, your callsign and QRZ login and API key. A
   blank password or key keeps the saved one.
+- **Audio:** *Speaker boost* (off, or +1 to +12 dB) makes received audio louder
+  than the volume control alone, for boards whose speaker is quiet at 100%.
+  Loud stations may distort at the higher settings.
 - **Reflectors:** search or pick a group; ☆/★ toggles a favorite; you can
   add, edit, delete, or refresh the list.
 - **Firmware update:** check for and install a newer release (see
@@ -402,7 +409,7 @@ main/
   qrz.*            QRZ XML lookups and Logbook uploads (one background task)
   console_cmds.*   serial REPL
   onboard.*        onboarding state shared by the screen and the web page
-  web_config.c     setup hotspot, captive DNS and HTTP API (page in web/)
+  web_config.c     setup hotspot and HTTP API (page in web/)
   ota.*            signed over-the-air updates from GitHub releases
   ota_logic.*      release tag parsing and version comparison (no I/O)
   ui*.c            LVGL screens: Wi-Fi, Account, Home, Chat, screensaver
@@ -415,7 +422,7 @@ main/
   board.h          pins and names for every board
   usb_audio.*      USB headset (UAC host)
   net_wifi.*       ESP-Hosted Wi-Fi, SNTP
-  sdcard.*         microSD at /sdcard
+  sdcard.*         microSD at /sdcard (sdcard_none.c: boards without one)
 linux/             the CardputerZero app: ESP-IDF shims, *_cp0.c HAL, packaging
 components/codec2  Codec 2 3200/1600 (LGPL-2.1, see below)
 third_party/esp_hosted  ESP-Hosted fork (submodule)

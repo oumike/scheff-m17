@@ -98,6 +98,14 @@ button.plain{background:#2a2f38}button.stop{background:var(--stop)}
   <button id="qsave" class="go" type="button">Save QRZ</button>
   <div id="qmsg" class="msg"></div>
 </section>
+<section id="s-audio">
+  <h2>Audio</h2>
+  <p class="hint">Boost makes received audio louder than the volume control alone can, for boards whose speaker is quiet at full volume. Loud stations may distort at higher settings.</p>
+  <label for="boost">Speaker boost</label>
+  <select id="boost"><option value="0">Off</option><option value="1">+1 dB</option><option value="2">+2 dB</option><option value="3">+3 dB</option><option value="4">+4 dB</option><option value="5">+5 dB</option><option value="6">+6 dB</option><option value="7">+7 dB</option><option value="8">+8 dB</option><option value="9">+9 dB</option><option value="10">+10 dB</option><option value="11">+11 dB</option><option value="12">+12 dB</option></select>
+  <button id="bsave" class="go" type="button">Save audio</button>
+  <div id="aumsg" class="msg"></div>
+</section>
 <section id="s-srv">
   <h2>Reflectors</h2>
   <p class="hint">The list comes from the public M17 reflector hostfile. Edited or added reflectors are kept when it updates.</p>
@@ -183,7 +191,7 @@ async function refresh(){
   const first=!unlocked;setUnlocked(true);
   if(first){$('letter').value=s.favorites?'*':'M';loadServers()}
   const w=s.wifi,a=s.account,q=s.qrz||{};
-  applyOta(s.ota);
+  $('sdx').hidden=$('sdi').hidden=s.sd===false;applyOta(s.ota);
   $('status').innerHTML=
     row('Wi-Fi',w.connected?esc(w.ssid)+' ('+esc(w.ip)+')':(w.ssid?'connecting to '+esc(w.ssid)+'…':'not set up'))+
     row('Callsign',a.callsign?esc(a.callsign):'not set')+
@@ -201,6 +209,7 @@ async function refresh(){
     $('qu').value=q.user||'';$('qp').value='';$('qk').value='';$('qkc').checked=false;
     $('qp').placeholder=q.pass_set?'Saved - leave blank to keep':'';
     $('qk').placeholder=q.key_set?'Saved - leave blank to keep':'XXXX-XXXX-XXXX-XXXX';
+    $('boost').value=String((s.audio||{}).boost||0);
   }
   const j=s.join;
   if(j.state==='joining'){msg($('wmsg'),'busy','Connecting to '+j.ssid+'…')}
@@ -263,6 +272,12 @@ $('save').onclick=async()=>{
     await api('/api/account',{callsign:$('call').value.trim().toUpperCase()});
     msg($('amsg'),'ok','Saved.');filled=false;
   }catch(e){msg($('amsg'),'err',e.message)}
+};
+$('bsave').onclick=async()=>{
+  try{
+    await api('/api/audio',{boost:Number($('boost').value)});
+    msg($('aumsg'),'ok','Saved.');
+  }catch(e){msg($('aumsg'),'err',e.message)}
 };
 $('qsave').onclick=async()=>{
   try{

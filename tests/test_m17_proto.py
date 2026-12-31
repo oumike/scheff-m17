@@ -85,6 +85,19 @@ class M17ProtoTests(unittest.TestCase):
             assert(m17_type_codec(0x0001) == M17_CODEC_NONE);
         """))
 
+    def test_audio_boost_scales_and_clips(self):
+        run_c('#include <assert.h>\n#include <math.h>\n#include <stdint.h>\n#include <stddef.h>\n'
+              + header("main/audio_boost.h") + r"""
+int main(void) {
+    int16_t pcm[] = {1000, -1000, 20000, -20000, 0};
+    audio_boost_apply(pcm, 5, 0);
+    assert(pcm[0] == 1000 && pcm[2] == 20000);
+    audio_boost_apply(pcm, 5, 6);  // about 2x
+    assert(pcm[0] > 1990 && pcm[0] < 2000 && pcm[1] < -1990 && pcm[1] > -2000);
+    assert(pcm[2] == 32767 && pcm[3] == -32768 && pcm[4] == 0);
+}
+""", extra=["-lm"])
+
 
 if __name__ == "__main__":
     unittest.main()

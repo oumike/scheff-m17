@@ -75,6 +75,10 @@ static esp_err_t xml_settings(const char **attributes, settings_t *settings)
 #undef READ_OPTIONAL
     if (!xml_u8(xml_attribute(attributes, "volume"), 100, &settings->volume) ||
         !xml_u8(xml_attribute(attributes, "mic_gain"), 42, &settings->mic_gain)) return ESP_ERR_INVALID_ARG;
+    // Older backups predate the boost: missing means none.
+    const char *boost = xml_attribute(attributes, "boost");
+    settings->boost = 0;
+    if (boost && !xml_u8(boost, SETTINGS_BOOST_MAX, &settings->boost)) return ESP_ERR_INVALID_ARG;
     for (char *p = settings->callsign; *p; p++) *p = toupper((unsigned char)*p);
     return ESP_OK;
 }

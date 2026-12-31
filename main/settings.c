@@ -34,6 +34,7 @@ static const field_t FIELDS[] = {
     STR(qrz_key, true),
     {"volume", F_U8, offsetof(settings_t, volume), 1, false},
     {"mic_gain", F_U8, offsetof(settings_t, mic_gain), 1, false},
+    {"boost", F_U8, offsetof(settings_t, boost), 1, false},
 };
 #define NFIELDS (sizeof(FIELDS) / sizeof(FIELDS[0]))
 

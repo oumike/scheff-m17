@@ -250,10 +250,7 @@
 // Vibration motor through a MOSFET, high = on.
 #define BOARD_VIBRATE 9
 
-// microSD on SDMMC, 1-bit.
-#define BOARD_SD_CLK 12
-#define BOARD_SD_CMD 10
-#define BOARD_SD_D0  11
+// No microSD slot.
 
 #define BOARD_RADIO_CS 42  // held high so the (unused) radio stays quiet
 

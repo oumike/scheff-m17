@@ -178,6 +178,13 @@ int main(void) {
     assert(!strcmp(restored.callsign, "N0TEST") && restored.volume == 70);
     // Backups made before QRZ support simply leave it off.
     assert(!restored.qrz_user[0] && !restored.qrz_pass[0] && !restored.qrz_key[0]);
+    // ... and without the speaker boost.
+    restored.boost = 7;
+    assert(backup_parse_settings(backup, &restored, &found) == ESP_OK && restored.boost == 0);
+    char loud[512];
+    snprintf(loud, sizeof(loud), "<m17-backup version=\"1\"><settings version=\"1\" callsign=\"n0test\" "
+             "volume=\"70\" mic_gain=\"30\" boost=\"13\"/></m17-backup>");
+    assert(backup_parse_settings(loud, &restored, &found) == ESP_ERR_INVALID_ARG);
     size_t count = 99;
     assert(server_list_import_buffer(backup, &count) == ESP_OK && count == 0);
     assert(server_list_count() == 0);
@@ -351,6 +358,7 @@ int main(void) {
     strcpy(g_settings.wifi_pass, "line1\nline2\r\t\"<&");
     g_settings.volume = 70;
     g_settings.mic_gain = 30;
+    g_settings.boost = 9;
     strcpy(g_settings.qrz_user, "n0test");
     strcpy(g_settings.qrz_pass, "qrz \"pass\" & <word>");
     strcpy(g_settings.qrz_key, "ABCD-1234-EF56-7890");
@@ -363,6 +371,7 @@ int main(void) {
     assert(!strcmp(restored.qrz_user, "n0test") || !strcmp(restored.qrz_user, "N0TEST"));
     assert(!strcmp(restored.qrz_pass, g_settings.qrz_pass));
     assert(!strcmp(restored.qrz_key, g_settings.qrz_key));
+    assert(restored.boost == 9);
     assert(server_list_import_buffer(exported, NULL) == ESP_OK);
     server_entry_t entry;
     assert(server_list_search("KEEP-R", &entry, 1) == 1);

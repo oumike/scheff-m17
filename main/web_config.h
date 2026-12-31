@@ -5,12 +5,12 @@
 // Browser-based setup (Wi-Fi and callsign), on port 8573 on Linux
 // and port 80 on ESP32. A fresh local access code is required each startup. Until
 // onboarding is complete it also brings up a board-named open setup hotspot
-// with captive DNS. The hotspot turns off a minute after station Wi-Fi gets
+// (no captive portal: browse to http://192.168.4.1). The hotspot turns off a minute after station Wi-Fi gets
 // an IP; the web server itself remains available there. Call after
 // net_wifi_init().
 esp_err_t web_config_start(void);
 
-// After onboarding the setup hotspot (with its captive DNS) can also be
+// After onboarding the setup hotspot can also be
 // started on request: the Waveshare LR1121's Wi-Fi fallback and its menu. Such
 // a hotspot stays up until web_config_hotspot_stop() or a restart (saving
 // Wi-Fi restarts). Stopping leaves an onboarding hotspot alone.

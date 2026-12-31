@@ -38,7 +38,6 @@ def auth_program():
     code += web[start:web.index("static struct {", start)]
     code += r"""
 static httpd_handle_t s_httpd;
-static volatile bool s_dns_run;
 static unsigned random_byte, actions, route_count;
 static int64_t now = 1000000;
 static const char *input_code = "", *request_cookie = "", *origin = "", *site = "";
@@ -98,9 +97,6 @@ esp_err_t httpd_register_uri_handler(httpd_handle_t handle, const httpd_uri_t *r
     routes[route_count++] = *route;
     return ESP_OK;
 }
-esp_err_t httpd_register_err_handler(httpd_handle_t handle, httpd_err_code_t code,
-                                    httpd_err_handler_func_t handler) { return ESP_OK; }
-static esp_err_t h_not_found(httpd_req_t *req, httpd_err_code_t error) { return ESP_OK; }
 static esp_err_t h_index(httpd_req_t *req) { return ESP_OK; }
 static esp_err_t action(httpd_req_t *req) { actions++; return ESP_OK; }
 static void onboard_changed(void) {}
@@ -108,7 +104,6 @@ static void onboard_set_web_cb(void (*callback)(void)) {}
 static bool onboard_complete(void) { return true; }
 static bool net_wifi_ap_active(void) { return false; }
 static esp_err_t net_wifi_ap_start(void) { return ESP_FAIL; }
-static void dns_task(void *arg) {}
 static int xTaskCreate(void (*fn)(void *), const char *name, unsigned stack, void *arg,
                        unsigned priority, void *handle) { return 1; }
 static void reset_response(void) {
@@ -125,7 +120,7 @@ static void reset_response(void) {
     for name in (
         "h_status", "h_scan", "h_wifi", "h_account", "h_servers", "h_server_save", "h_server_delete",
         "h_server_favorite", "h_export_download", "h_import_upload", "h_sd_export", "h_sd_import",
-        "h_hosts_refresh", "h_qrz", "h_ota_check", "h_ota_install",
+        "h_hosts_refresh", "h_qrz", "h_audio", "h_ota_check", "h_ota_install",
     ):
         code += f"\n#define {name} action\n"
     code += function("main/web_config.c", "esp_err_t web_config_start(")

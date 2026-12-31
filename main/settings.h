@@ -13,7 +13,10 @@ typedef struct {
     char qrz_key[40];   // QRZ Logbook API key, XXXX-XXXX-XXXX-XXXX
     uint8_t volume;    // 0-100
     uint8_t mic_gain;  // dB, 0-42
+    uint8_t boost;     // dB of extra gain on received audio, 0-12 (SETTINGS_BOOST_MAX)
 } settings_t;
+
+#define SETTINGS_BOOST_MAX 12
 
 // Loaded at boot from NVS, falling back to Kconfig defaults.
 extern settings_t g_settings;

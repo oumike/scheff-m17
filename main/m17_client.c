@@ -15,6 +15,7 @@
 #include "lwip/netdb.h"
 #include "lwip/sockets.h"
 #include "audio.h"
+#include "audio_boost.h"
 #include "settings.h"
 #include "mem_caps.h"
 
@@ -124,6 +125,8 @@ static void decode_and_play(const m17_frame_t *f)
     } else {
         return;
     }
+    unsigned boost = g_settings.boost;  // the console's 'set boost' takes any byte
+    audio_boost_apply(pcm, TX_SAMPLES, boost > SETTINGS_BOOST_MAX ? SETTINGS_BOOST_MAX : boost);
     audio_play_push(pcm, TX_SAMPLES);
 }
 

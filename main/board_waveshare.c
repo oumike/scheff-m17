@@ -152,7 +152,7 @@ esp_err_t board_c6_enable(bool on)
 
 esp_err_t board_sd_power(bool on)
 {
-    return ESP_OK;  // the slot is always powered
+    return ESP_ERR_NOT_SUPPORTED;  // no microSD slot
 }
 
 esp_err_t board_usb_host_power(bool on)

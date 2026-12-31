@@ -53,7 +53,6 @@ extern const char index_html_start[] asm("_binary_index_html_start");
 extern const char index_html_end[] asm("_binary_index_html_end");
 
 static httpd_handle_t s_httpd;
-static volatile bool s_dns_run;
 static bool s_ap_stop_pending;
 // A hotspot started with web_config_hotspot_start(): its owner stops it.
 static volatile bool s_ap_on_request;
@@ -68,52 +67,6 @@ static struct {
     char pass[65];
     char msg[96];
 } s_join;
-
-// ---- captive DNS: every name resolves to the setup hotspot ------------------
-
-static void dns_task(void *arg)
-{
-    int fd = socket(AF_INET, SOCK_DGRAM, 0);
-    struct sockaddr_in addr = {.sin_family = AF_INET, .sin_port = htons(53), .sin_addr.s_addr = htonl(INADDR_ANY)};
-    if (fd < 0 || bind(fd, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
-        ESP_LOGE(TAG, "DNS bind failed");
-        if (fd >= 0) close(fd);
-        s_dns_run = false;
-        vTaskDelete(NULL);
-    }
-    struct timeval tv = {.tv_sec = 1};
-    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-
-    uint8_t buf[512];
-    while (s_dns_run) {
-        struct sockaddr_in from;
-        socklen_t fl = sizeof(from);
-        int n = recvfrom(fd, buf, sizeof(buf) - 16, 0, (struct sockaddr *)&from, &fl);
-        if (n < 12) continue;
-        if (buf[2] & 0x80 || (buf[2] & 0x78) || buf[5] != 1) continue;  // queries with one question only
-
-        // Walk the question name to find its type.
-        int p = 12;
-        while (p < n && buf[p]) p += buf[p] + 1;
-        if (p + 5 > n) continue;
-        uint16_t qtype = (buf[p + 1] << 8) | buf[p + 2];
-        int qend = p + 5;
-
-        buf[2] = 0x84 | (buf[2] & 0x01);  // response, authoritative, keep RD
-        buf[3] = 0x80;                    // RA, no error
-        buf[6] = 0, buf[7] = qtype == 1 ? 1 : 0;
-        buf[8] = buf[9] = buf[10] = buf[11] = 0;
-        int len = qend;
-        if (qtype == 1) {  // A: 192.168.4.1; anything else gets no answers
-            static const uint8_t ans[] = {0xC0, 0x0C, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4, 192, 168, 4, 1};
-            memcpy(buf + qend, ans, sizeof(ans));
-            len += sizeof(ans);
-        }
-        sendto(fd, buf, len, 0, (struct sockaddr *)&from, fl);
-    }
-    close(fd);
-    vTaskDelete(NULL);
-}
 
 // ---- helpers ---------------------------------------------------------------
 
@@ -336,6 +289,8 @@ static esp_err_t backup_write(backup_write_cb_t write, void *ctx)
     WRITE_SETTING("volume", number);
     snprintf(number, sizeof(number), "%u", g_settings.mic_gain);
     WRITE_SETTING("mic_gain", number);
+    snprintf(number, sizeof(number), "%u", g_settings.boost);
+    WRITE_SETTING("boost", number);
 #undef WRITE_SETTING
     if (err == ESP_OK) err = backup_write_text(write, ctx, "/>\n  <reflectors>\n");
 
@@ -425,8 +380,13 @@ static esp_err_t h_status(httpd_req_t *req)
     cJSON_AddStringToObject(qrz, "state", QRZ_STATES[qrz_state()]);
     cJSON_AddStringToObject(qrz, "error", qrz_err);
 
+    cJSON *audio = cJSON_AddObjectToObject(root, "audio");
+    cJSON_AddNumberToObject(audio, "boost", g_settings.boost);
+    cJSON_AddNumberToObject(audio, "boost_max", SETTINGS_BOOST_MAX);
+
     static const char *const HOSTS[] = {"waiting", "loading", "ok", "failed"};
     cJSON_AddStringToObject(root, "hostfile", HOSTS[m17_hosts_state()]);
+    cJSON_AddBoolToObject(root, "sd", SDCARD_SUPPORTED);
 
     cJSON *ap = cJSON_AddObjectToObject(root, "ap");
     cJSON_AddBoolToObject(ap, "active", net_wifi_ap_active());
@@ -537,6 +497,29 @@ static esp_err_t h_account(httpd_req_t *req)
     esp_err_t e = onboard_save_account(json_str(j, "callsign"), &err);
     cJSON_Delete(j);
     if (e != ESP_OK) return send_error(req, "400 Bad Request", err ? err : "Couldn't save.");
+    cJSON *root = cJSON_CreateObject();
+    cJSON_AddBoolToObject(root, "ok", true);
+    return send_json(req, root);
+}
+
+// POST /api/audio {boost}: extra dB on received audio (m17_client.c), used
+// from the next voice frame.
+static esp_err_t h_audio(httpd_req_t *req)
+{
+    cJSON *j = read_json(req);
+    if (!j) return send_error(req, "400 Bad Request", "Bad request.");
+    cJSON *boost = cJSON_GetObjectItem(j, "boost");
+    bool ok = cJSON_IsNumber(boost) && boost->valuedouble >= 0 && boost->valuedouble <= SETTINGS_BOOST_MAX &&
+              boost->valuedouble == (int)boost->valuedouble;
+    int db = ok ? boost->valueint : 0;
+    cJSON_Delete(j);
+    if (!ok) return send_error(req, "400 Bad Request", "Boost must be a whole number of dB from 0 to 12.");
+    uint8_t previous = g_settings.boost;
+    g_settings.boost = db;
+    if (settings_save() != ESP_OK) {
+        g_settings.boost = previous;
+        return send_error(req, "500 Internal Server Error", "Couldn't save.");
+    }
     cJSON *root = cJSON_CreateObject();
     cJSON_AddBoolToObject(root, "ok", true);
     return send_json(req, root);
@@ -1015,15 +998,6 @@ esp_err_t web_config_sd_backup_import(const char *name, char *msg, size_t size)
     return ESP_OK;
 }
 
-// Phones probe fixed URLs (generate_204, hotspot-detect.html, ...) to detect
-// a captive portal; sending those to the page makes the setup sheet pop up.
-static esp_err_t h_not_found(httpd_req_t *req, httpd_err_code_t err)
-{
-    httpd_resp_set_status(req, "302 Found");
-    httpd_resp_set_hdr(req, "Location", "/");
-    return httpd_resp_send(req, NULL, 0);
-}
-
 // ---- hotspot lifetime ------------------------------------------------------
 
 static void ap_stop_task(void *arg)
@@ -1037,10 +1011,7 @@ static void ap_stop_task(void *arg)
                (int32_t)(deadline - xTaskGetTickCount()) > 0) {
             vTaskDelay(pdMS_TO_TICKS(500));
         }
-        if (net_wifi_has_ip()) {
-            s_dns_run = false;
-            net_wifi_ap_stop();
-        }
+        if (net_wifi_has_ip()) net_wifi_ap_stop();
     }
     s_ap_stop_pending = false;
     vTaskDelete(NULL);
@@ -1060,10 +1031,6 @@ esp_err_t web_config_hotspot_start(void)
     esp_err_t err = net_wifi_ap_start();
     if (err != ESP_OK) return err;
     s_ap_on_request = true;
-    if (!s_dns_run) {
-        s_dns_run = true;
-        if (xTaskCreate(dns_task, "web_dns", 3072, NULL, 4, NULL) != pdPASS) s_dns_run = false;
-    }
     ESP_LOGI(TAG, "setup hotspot up (on request)");
     return ESP_OK;
 }
@@ -1072,7 +1039,6 @@ void web_config_hotspot_stop(void)
 {
     if (!s_ap_on_request) return;
     s_ap_on_request = false;
-    s_dns_run = false;
     net_wifi_ap_stop();
     ESP_LOGI(TAG, "setup hotspot down (on request)");
 }
@@ -1098,6 +1064,7 @@ esp_err_t web_config_start(void)
         {.uri = "/api/wifi", .method = HTTP_POST, .handler = h_wifi},
         {.uri = "/api/account", .method = HTTP_POST, .handler = h_account},
         {.uri = "/api/qrz", .method = HTTP_POST, .handler = h_qrz},
+        {.uri = "/api/audio", .method = HTTP_POST, .handler = h_audio},
         {.uri = "/api/servers", .method = HTTP_GET, .handler = h_servers},
         {.uri = "/api/servers", .method = HTTP_POST, .handler = h_server_save},
         {.uri = "/api/servers/delete", .method = HTTP_POST, .handler = h_server_delete},
@@ -1124,17 +1091,11 @@ esp_err_t web_config_start(void)
             return e;
         }
     }
-    httpd_register_err_handler(s_httpd, HTTPD_404_NOT_FOUND, h_not_found);
-
     onboard_set_web_cb(onboard_changed);
 
     // Until onboarding is done, also offer the setup hotspot. Its monitor
     // turns it off after station Wi-Fi has a confirmed IP.
-    if (!onboard_complete() && net_wifi_ap_start() == ESP_OK) {
-        s_dns_run = true;
-        xTaskCreate(dns_task, "web_dns", 3072, NULL, 4, NULL);
-        onboard_changed();
-    }
+    if (!onboard_complete() && net_wifi_ap_start() == ESP_OK) onboard_changed();
     ESP_LOGI(TAG, "web config on port %u%s", (unsigned)cfg.server_port, net_wifi_ap_active() ? " (setup hotspot up)" : "");
     printf("Web config access code: %s\n", s_access_code);
     return ESP_OK;
