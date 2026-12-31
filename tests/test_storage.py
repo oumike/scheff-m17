@@ -183,7 +183,7 @@ int main(void) {
     assert(backup_parse_settings(backup, &restored, &found) == ESP_OK && restored.boost == 0);
     char loud[512];
     snprintf(loud, sizeof(loud), "<m17-backup version=\"1\"><settings version=\"1\" callsign=\"n0test\" "
-             "volume=\"70\" mic_gain=\"30\" boost=\"13\"/></m17-backup>");
+             "volume=\"70\" mic_gain=\"30\" boost=\"25\"/></m17-backup>");
     assert(backup_parse_settings(loud, &restored, &found) == ESP_ERR_INVALID_ARG);
     size_t count = 99;
     assert(server_list_import_buffer(backup, &count) == ESP_OK && count == 0);

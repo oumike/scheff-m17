@@ -42,6 +42,9 @@ static const char *TAG = "web";
 #define IMPORT_TIMEOUT_MS 30000
 #define BUCKET_MAX        3000
 #define BACKUP_FILE_NAME  "scheff-m17-backup.xml"
+#define STR_(x) #x
+#define STR(x) STR_(x)
+#define BOOST_MAX_TEXT STR(SETTINGS_BOOST_MAX)
 #define SD_BACKUP_PATH    SDCARD_MOUNT "/" BACKUP_FILE_NAME
 #define AUTH_COOKIE      "scheff_session="
 #define AUTH_CODE_BYTES  2
@@ -513,7 +516,7 @@ static esp_err_t h_audio(httpd_req_t *req)
               boost->valuedouble == (int)boost->valuedouble;
     int db = ok ? boost->valueint : 0;
     cJSON_Delete(j);
-    if (!ok) return send_error(req, "400 Bad Request", "Boost must be a whole number of dB from 0 to 12.");
+    if (!ok) return send_error(req, "400 Bad Request", "Boost must be a whole number of dB from 0 to " BOOST_MAX_TEXT ".");
     uint8_t previous = g_settings.boost;
     g_settings.boost = db;
     if (settings_save() != ESP_OK) {

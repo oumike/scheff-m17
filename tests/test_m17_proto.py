@@ -89,12 +89,18 @@ class M17ProtoTests(unittest.TestCase):
         run_c('#include <assert.h>\n#include <math.h>\n#include <stdint.h>\n#include <stddef.h>\n'
               + header("main/audio_boost.h") + r"""
 int main(void) {
-    int16_t pcm[] = {1000, -1000, 20000, -20000, 0};
-    audio_boost_apply(pcm, 5, 0);
+    int16_t pcm[] = {1000, -1000, 20000, -20000, 0, 32767, -32768};
+    audio_boost_apply(pcm, 7, 0);
     assert(pcm[0] == 1000 && pcm[2] == 20000);
-    audio_boost_apply(pcm, 5, 6);  // about 2x
+    audio_boost_apply(pcm, 7, 6);  // about 2x below the knee
     assert(pcm[0] > 1990 && pcm[0] < 2000 && pcm[1] < -1990 && pcm[1] > -2000);
-    assert(pcm[2] == 32767 && pcm[3] == -32768 && pcm[4] == 0);
+    // Above it, loud samples are limited short of wrapping, and keep their order.
+    assert(pcm[2] > 30000 && pcm[2] < pcm[5] && pcm[5] <= 32767);
+    assert(pcm[3] < -30000 && pcm[3] > pcm[6] && pcm[6] >= -32767);
+    assert(pcm[4] == 0);
+    int16_t full[] = {32767, -32768};
+    audio_boost_apply(full, 2, 24);
+    assert(full[0] <= 32767 && full[0] > 32000 && full[1] >= -32767 && full[1] < -32000);
 }
 """, extra=["-lm"])
 

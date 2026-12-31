@@ -16,7 +16,7 @@ typedef struct {
     uint8_t boost;     // dB of extra gain on received audio, 0-12 (SETTINGS_BOOST_MAX)
 } settings_t;
 
-#define SETTINGS_BOOST_MAX 12
+#define SETTINGS_BOOST_MAX 24
 
 // Loaded at boot from NVS, falling back to Kconfig defaults.
 extern settings_t g_settings;

@@ -349,9 +349,10 @@ need one USB flash.
   - Afterwards the page is at `http://<device IP>`.
 - **The page sets** Wi-Fi, your callsign and QRZ login and API key. A
   blank password or key keeps the saved one.
-- **Audio:** *Speaker boost* (off, or +1 to +12 dB) makes received audio louder
+- **Audio:** *Speaker boost* (off, or +1 to +24 dB) makes received audio louder
   than the volume control alone, for boards whose speaker is quiet at 100%.
-  Loud stations may distort at the higher settings.
+  Peaks that would clip are rounded off rather than cut flat, so high
+  settings mostly just sound compressed.
 - **Reflectors:** search or pick a group; ☆/★ toggles a favorite; you can
   add, edit, delete, or refresh the list.
 - **Firmware update:** check for and install a newer release (see
