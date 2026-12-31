@@ -1,0 +1,19 @@
+[
+  { "env": "tdisplay-p4", "name": "LilyGO T-Display-P4", "chip": "ESP32-P4" },
+  { "env": "tab5", "name": "M5Stack Tab5", "chip": "ESP32-P4" },
+  {
+    "env": "tanmatsu",
+    "name": "Nicolai Electronics Tanmatsu",
+    "chip": "ESP32-P4",
+    "note": "Replaces the launcher (restore it at recovery.tanmatsu.cloud). It shows two ports; if the flasher finds an ESP32-C6, connect again and pick the other one. It has no microphone: talk through a USB headset."
+  },
+  { "env": "tdeck", "name": "LilyGO T-Deck / T-Deck Plus", "chip": "ESP32-S3" },
+  { "env": "wio-tracker-l2", "name": "Seeed Wio Tracker L2", "chip": "ESP32-S3" },
+  { "env": "cardputer-adv", "name": "M5Stack Cardputer-Adv", "chip": "ESP32-S3" },
+  {
+    "env": "waveshare-lr1121",
+    "name": "Waveshare ESP32-S3-LR1121-OLED-1.54",
+    "chip": "ESP32-S3",
+    "note": "Buttons only: PTT talks, MENU opens the reflector menu (hold for info), BOOT/PWR change volume. Set Wi-Fi and your callsign on the web page; hold MENU+BOOT 3 s for the setup hotspot."
+  }
+]

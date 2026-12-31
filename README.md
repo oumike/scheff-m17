@@ -5,6 +5,8 @@ talks to M17 reflectors (mrefd, URF and VEX) over the Internet, with no radio
 involved, using Codec 2 at 3200 bit/s. It belongs to the same family as
 scheff-zello and scheff-echolink, and looks and works much like them.
 
+**Install from the browser:** [oumike.github.io/scheff-m17](https://oumike.github.io/scheff-m17/)
+
 It runs on the same boards as scheff-zello and scheff-echolink:
 
 | Board | Env (`--<env>`) | Chip |
@@ -198,15 +200,16 @@ scripts/build-cardputer-zero.sh --clean  # from scratch
 
 Hold Space to talk. Wi-Fi is left to the OS (NetworkManager), the web
 config listens on port 8573, settings live in `~/.config/scheff-m17` and data
-in `~/.local/share/scheff-m17`. Updates come from the app store instead of
+in `~/.local/share/scheff-m17`. Updates come as a new `.deb` instead of
 over-the-air, and the screensaver blanks the screen without switching off the
 backlight.
 
 ### Releases
 
-Actions → **Release** builds every board, signs the over-the-air images, tags
-`vX.Y.Z` from `VERSION`, and publishes, for each `<env>` in the table at the
-top:
+Actions → **Release** (or `gh workflow run release.yml -f version=X.Y.Z`)
+builds every board, signs the over-the-air images, tags `vX.Y.Z`, and
+publishes `RELEASE_NOTES.md` as the notes with, for each `<env>` in the table
+at the top:
 
 | Asset | Use |
 | --- | --- |
@@ -215,10 +218,11 @@ top:
 | `scheff-m17-<env>-vX.Y.Z-ota.bin` (+ `.sig`) | The same app image and its signature, fetched by [over-the-air updates](#over-the-air-updates) |
 
 The release then builds `scheff-m17-cardputer-zero-vX.Y.Z_arm64.deb` from the
-tag, attaches it, and submits it to the CardputerZero App Store
-(`app-store.yml`, run by hand to resubmit a tag; it needs the `store`
-environment's `CZDEV_CREDENTIALS` secret, the maintainer's
-`~/.czdev/credentials`).
+tag and attaches it, and redeploys the [browser flasher](https://oumike.github.io/scheff-m17/)
+(`pages.yml`, from `site/` and `scripts/build-site.py`) with the new images.
+It is not submitted to the CardputerZero App Store yet; `app-store.yml` does
+that when run by hand (it needs the `store` environment's
+`CZDEV_CREDENTIALS` secret, the maintainer's `~/.czdev/credentials`).
 
 Launcher's partition table has no `storage` partition, so under Launcher the
 reflector lists live on the microSD card in `/sdcard/m17/`.

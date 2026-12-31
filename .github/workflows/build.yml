@@ -98,6 +98,16 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      # A release's symbols, to decode its crash backtraces later.
+      - name: Keep debug symbols
+        if: inputs.version != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-symbols-v${{ inputs.version }}-${{ matrix.env }}
+          path: .pio/ci/${{ matrix.env }}/firmware.elf
+          if-no-files-found: error
+          retention-days: 90
+
   cardputer-zero:
     name: Firmware (cardputer-zero)
     needs: host-tests

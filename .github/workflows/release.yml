@@ -1,12 +1,19 @@
 name: Release
 
-# Manual only: Actions -> Release -> Run workflow. Builds every board with the
-# new version, commits VERSION, tags vX.Y.Z and publishes the images as a
-# GitHub release, then builds the CardputerZero .deb from the tag, attaches it
-# and submits it to the CardputerZero App Store (app-store.yml). Each board's app image (-ota.bin) is signed for
-# over-the-air updates with the OTA_SIGNING_KEY secret of the `release`
-# environment (an EC P-256 key in PEM; its public half is
-# main/ota_signing_pubkey.h).
+# Cuts a release: builds every board with the new version (after the host
+# tests), commits VERSION, tags vX.Y.Z, publishes the images with
+# RELEASE_NOTES.md as the notes, then builds the CardputerZero .deb from the
+# tag and attaches it, and refreshes the flasher on GitHub Pages (pages.yml).
+# LauncherHub (bmorcelli's Launcher) should list the full images, not the
+# -app.bin: only the full image's partition table tells Launcher to create the
+# storage partition the server lists live on.
+# Each board's bare app image (-ota.bin) is signed for over-the-air updates
+# with the OTA_SIGNING_KEY secret of the `release` environment (an EC P-256
+# key in PEM; its public half is main/ota_signing_pubkey.h).
+#
+# Manual only: Actions -> Release -> Run workflow (or `gh workflow run
+# release.yml -f version=X.Y.Z`). It publishes whatever RELEASE_NOTES.md
+# holds, with GitHub's list of changes under it, so update that first.
 
 on:
   workflow_dispatch:
@@ -15,7 +22,12 @@ on:
         description: 'Version, e.g. 0.2.0 (blank = VERSION if untagged, else bump its patch)'
         type: string
         default: ''
+      recreate:
+        description: 'Replace an existing release of this version (re-cut)'
+        type: boolean
+        default: false
 
+# One release at a time, and never cancel a run mid-publish.
 concurrency:
   group: release
   cancel-in-progress: false
@@ -38,6 +50,7 @@ jobs:
       - id: pick
         env:
           REQUESTED: ${{ inputs.version }}
+          RECREATE: ${{ inputs.recreate }}
         run: |
           set -euo pipefail
           current=$(head -n1 VERSION)
@@ -53,13 +66,14 @@ jobs:
             echo "::error::'$version' is not a MAJOR.MINOR.PATCH version."
             exit 1
           fi
-          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
-            echo "::error::v$version is already tagged."
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null && [ "$RECREATE" != "true" ]; then
+            echo "::error::v$version is already tagged. Run with recreate to replace it."
             exit 1
           fi
           echo "Releasing v$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+  # build.yml runs the host tests first and builds the boards only if they pass.
   build:
     needs: version
     uses: ./.github/workflows/build.yml
@@ -78,6 +92,8 @@ jobs:
       tag: v${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/download-artifact@v4
         with:
@@ -115,24 +131,40 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
+          RECREATE: ${{ inputs.recreate }}
         run: |
           set -euo pipefail
+          tag="v$VERSION"
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           printf '%s\n' "$VERSION" > VERSION
           if ! git diff --quiet VERSION; then
-            git commit -m "Release v$VERSION [skip ci]" VERSION
+            git commit -m "Release $tag [skip ci]" VERSION
             git push origin HEAD:main
           fi
-          git tag "v$VERSION"
-          git push origin "v$VERSION"
-          gh release create "v$VERSION" dist/*.bin dist/*.sig \
-            --title "v$VERSION" --generate-notes --verify-tag
+          # Replaced only now, with its successor built and committed, so the
+          # window with no release at all is as short as it can be.
+          if [ "$RECREATE" = "true" ]; then
+            gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+            git push origin ":refs/tags/$tag" 2>/dev/null || true
+            git tag -d "$tag" 2>/dev/null || true
+          fi
+          git tag "$tag"
+          git push origin "$tag"
+          # The reviewed notes first; GitHub's list of changes goes under them.
+          notes=(--generate-notes)
+          if [ -s RELEASE_NOTES.md ]; then
+            notes=(--notes-file RELEASE_NOTES.md --generate-notes)
+          else
+            echo "::warning::RELEASE_NOTES.md is empty; publishing GitHub's generated notes only."
+          fi
+          gh release create "$tag" dist/*.bin dist/*.sig --title "$tag" "${notes[@]}" --verify-tag
 
   cardputer-zero:
-    # The CardputerZero runs Scheff M17 as a Linux app: build its .deb natively
-    # on arm64 from the release tag and attach it to the release published
-    # above. The app-store job submits it from there.
+    # The CardputerZero runs Scheff M17 as a Linux app: build its .deb
+    # natively on arm64 from the release tag and attach it to the release
+    # published above. It is not submitted to the CardputerZero App Store yet;
+    # app-store.yml does that, run by hand.
     name: CardputerZero .deb
     needs: publish
     runs-on: ubuntu-24.04-arm
@@ -154,10 +186,12 @@ jobs:
           TAG: ${{ needs.publish.outputs.tag }}
         run: gh release upload "$TAG" dist/*.deb --clobber
 
-  app-store:
-    needs: [ publish, cardputer-zero ]
-    uses: ./.github/workflows/app-store.yml
-    with:
-      tag: ${{ needs.publish.outputs.tag }}
-    # For the called job to see its `store` environment's secret.
-    secrets: inherit
+  # Refresh the flasher on GitHub Pages. A release made with the workflow's
+  # token would not trigger pages.yml on its own.
+  pages:
+    needs: publish
+    uses: ./.github/workflows/pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

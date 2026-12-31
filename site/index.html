@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scheff M17</title>
+  <meta name="description" content="M17 reflector client firmware for ESP32 handhelds, with a browser flasher.">
+  <link rel="icon" href="scheff.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="https://unpkg.com/esp-web-tools@10.4.0/dist/web/install-button.js?module"></script>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-text">
+      <p class="brand"><img src="scheff.svg" alt="" width="32" height="32"> Scheff M17</p>
+      <h1>M17 in your&nbsp;pocket.</h1>
+      <p class="lede">
+        Firmware for ESP32 handhelds that links to M17 reflectors (mrefd, URF and VEX) over
+        Wi-Fi and talks both ways in Codec&nbsp;2 digital voice, through the board's own
+        microphone and speaker. No PC, no radio.
+      </p>
+
+      <section class="flash" aria-labelledby="flash-title">
+        <h2 id="flash-title">Install it from this page</h2>
+        <label for="device">Your device</label>
+        <select id="device"></select>
+        <p id="note" class="note" hidden></p>
+        <div class="actions">
+          <esp-web-install-button id="install">
+            <button slot="activate" class="primary">Connect &amp; install</button>
+            <span slot="unsupported" class="warn">Installing needs desktop Chrome or Edge (Web Serial).</span>
+            <span slot="not-allowed" class="warn">Installing needs a secure (https) page.</span>
+          </esp-web-install-button>
+          <span id="version" class="muted"></span>
+        </div>
+        <p id="status" class="muted" hidden></p>
+        <p class="muted">Reinstalling keeps your Wi-Fi, callsign and reflector lists unless you choose to erase the device.
+          Have a CardputerZero? Install the <code>.deb</code> from the
+          <a href="https://github.com/oumike/scheff-m17/releases/latest">latest release</a> instead.</p>
+      </section>
+    </div>
+
+    <figure class="demo">
+      <div class="screen">
+        <p class="channel">M17-M17 C</p>
+        <button id="ptt" class="ptt" type="button" data-state="idle" aria-describedby="ptt-help">
+          <span class="ptt-label">Hold to talk</span>
+        </button>
+        <p id="ptt-help" class="ptt-who" aria-live="polite">Linked</p>
+      </div>
+      <figcaption>
+        <p>Try the talk button. On the device it works the same way:</p>
+        <ul class="legend">
+          <li><span class="dot green"></span>You are transmitting</li>
+          <li><span class="dot red"></span>Someone else is talking</li>
+        </ul>
+      </figcaption>
+    </figure>
+  </header>
+
+  <main>
+    <section class="block" aria-labelledby="what-title">
+      <h2 id="what-title">What it does</h2>
+      <div class="body">
+        <dl class="features">
+          <div><dt>Every reflector</dt><dd>The public M17 hostfile is downloaded once Wi-Fi is up. Search by designator, name or host, or pick a group, then tap a reflector and choose a module.</dd></div>
+          <div><dt>Push-to-talk</dt><dd>Hold the board's talk button or the one on screen. The button is green when you can talk and red while someone else is, and it won't key up over them.</dd></div>
+          <div><dt>Who's on</dt><dd>See the current talker in large type and a list of stations heard recently. With a QRZ.com login, their name and location too, and log QSOs to your QRZ Logbook.</dd></div>
+          <div><dt>Favorites</dt><dd>Star the reflectors you use and add your own by hand. Hostfile updates never change the ones you edited.</dd></div>
+          <div><dt>Screen or browser</dt><dd>Set up Wi-Fi and your callsign on the device or from a built-in web page, which also manages your reflector list.</dd></div>
+          <div><dt>Updates over the air</dt><dd>The device checks this project's releases and installs new versions with one tap, verifying each one's signature first.</dd></div>
+          <div><dt>Backup</dt><dd>One XML file holds every setting and your reflectors. Download it, or save it to a microSD card.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="devices-title">
+      <h2 id="devices-title">Supported devices</h2>
+      <div class="body">
+        <ul class="devices">
+          <li>
+            <h3>LilyGO T-Display-P4</h3>
+            <p class="chip">ESP32-P4, 568&times;1232 AMOLED</p>
+            <p>Hold <kbd>BOOT</kbd> or the button on screen to talk.</p>
+          </li>
+          <li>
+            <h3>M5Stack Tab5</h3>
+            <p class="chip">ESP32-P4, 5&Prime; 720&times;1280 touch screen</p>
+            <p>Hold the button on screen to talk. A USB headset works in the USB-A port.</p>
+          </li>
+          <li>
+            <h3>Nicolai Electronics Tanmatsu</h3>
+            <p class="chip">ESP32-P4, keyboard, 800&times;480 screen</p>
+            <p>Hold <kbd>Space</kbd> or <kbd>F1</kbd> to talk. It has no microphone: plug a USB headset into the USB-A port.</p>
+          </li>
+          <li>
+            <h3>LilyGO T-Deck / T-Deck Plus</h3>
+            <p class="chip">ESP32-S3, keyboard and touch screen</p>
+            <p>Hold <kbd>Space</kbd> to talk.</p>
+          </li>
+          <li>
+            <h3>Seeed Wio Tracker L2</h3>
+            <p class="chip">ESP32-S3, touch screen</p>
+            <p>Hold the user button or the one on screen to talk.</p>
+          </li>
+          <li>
+            <h3>M5Stack Cardputer-Adv</h3>
+            <p class="chip">ESP32-S3, keyboard, 8&nbsp;MB flash</p>
+            <p>Hold <kbd>G0</kbd>, or <kbd>Space</kbd> when no text field has focus.</p>
+          </li>
+          <li>
+            <h3>Waveshare ESP32-S3-LR1121-OLED-1.54</h3>
+            <p class="chip">ESP32-S3, 128&times;64 OLED, buttons</p>
+            <p>Hold <kbd>PTT</kbd> to talk; <kbd>MENU</kbd> picks a reflector and module.</p>
+          </li>
+          <li>
+            <h3>M5Stack CardputerZero</h3>
+            <p class="chip">Linux app, not firmware</p>
+            <p>Install the <code>.deb</code> from the <a href="https://github.com/oumike/scheff-m17/releases/latest">latest release</a>. Hold <kbd>Space</kbd> to talk.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="setup-title">
+      <h2 id="setup-title">Get on the air</h2>
+      <div class="body">
+        <p class="intro">Each step works on the device's screen or in a browser.</p>
+        <ol class="steps">
+          <li>
+            <h3>Have a callsign</h3>
+            <p>M17 reflectors are for licensed amateurs and turn away anything that doesn't look like a callsign. There's no account to register: your callsign goes out with every transmission.</p>
+          </li>
+          <li>
+            <h3>Install and power on</h3>
+            <p>Use the install button at the top of this page. On first boot the device asks for Wi-Fi and starts an open setup hotspot named like <code>Scheff-M17-Tab5-XXXX</code>.</p>
+          </li>
+          <li>
+            <h3>Put it on your Wi-Fi</h3>
+            <p>On the screen, scan for your network or type its name, enter the password and tap <em>Join</em>. Or join the hotspot from your phone; the setup page opens by itself, or go to <code>http://192.168.4.1</code>.</p>
+          </li>
+          <li>
+            <h3>Enter your callsign</h3>
+            <p>Next comes <em>M17 Callsign</em>, up to nine characters such as <code>N0CALL</code> or <code>EA/G4KLX-7</code>. QRZ.com details are optional and live under <em>Account</em>.</p>
+          </li>
+          <li>
+            <h3>Link a reflector</h3>
+            <p>Once the reflector list has loaded, search or browse, tap a reflector and pick a module. Listen first, then hold the talk button to call.</p>
+          </li>
+        </ol>
+
+        <aside class="notes">
+          <div>
+            <h3>Your router</h3>
+            <p>Reflectors are reached over UDP, usually port 17000. The device makes the connection outward, so a home router needs no port forwarding.</p>
+          </div>
+          <div>
+            <h3>The web page</h3>
+            <p>Once on your network, the setup page is at <code>http://&lt;device-ip&gt;</code>. Unlock it with the four-character code under <em>Account &gt; Web access</em>; it changes on every restart. A backup file includes your passwords unencrypted, so keep it somewhere safe.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <a href="https://github.com/oumike/scheff-m17">Source code</a>
+    <a href="https://github.com/oumike/scheff-m17/releases">All releases</a>
+    <a href="https://github.com/oumike/scheff-m17#readme">Full documentation</a>
+  </footer>
+  <script type="module" src="ptt.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
