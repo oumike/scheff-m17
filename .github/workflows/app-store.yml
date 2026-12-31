@@ -2,7 +2,7 @@ name: App Store
 
 # Publishes a release's CardputerZero .deb to the CardputerZero App Store:
 # czdev uploads it to the maintainer's fork of CardputerZero/packages and opens
-# a pull request there. Not run by release.yml for now: run it by
+# a pull request there. release.yml runs this after every release; run it by
 # hand to submit (or retry) a version that is already released.
 #
 # czdev has no CI login, so the `store` environment's CZDEV_CREDENTIALS secret

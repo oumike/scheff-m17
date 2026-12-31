@@ -224,8 +224,8 @@ at the top:
 The release then builds `scheff-m17-cardputer-zero-vX.Y.Z_arm64.deb` from the
 tag and attaches it, and redeploys the [browser flasher](https://oumike.github.io/scheff-m17/)
 (`pages.yml`, from `site/` and `scripts/build-site.py`) with the new images.
-It is not submitted to the CardputerZero App Store yet; `app-store.yml` does
-that when run by hand (it needs the `store` environment's
+It also submits the `.deb` to the CardputerZero App Store (`app-store.yml`,
+which can be run by hand to retry; it needs the `store` environment's
 `CZDEV_CREDENTIALS` secret, the maintainer's `~/.czdev/credentials`).
 
 Launcher's partition table has no `storage` partition, so under Launcher the
