@@ -1,8 +1,11 @@
-First release of Scheff M17: link to M17 reflectors (mrefd, URF and VEX) over Wi-Fi and talk in Codec 2 digital voice, no radio needed.
+Louder audio, no captive portal, and a better Waveshare ESP32-S3-LR1121-OLED-1.54.
 
-- Runs on the M5Stack Tab5, LilyGO T-Display-P4, Tanmatsu, LilyGO T-Deck / T-Deck Plus, Seeed Wio Tracker L2, M5Stack Cardputer-Adv and Waveshare ESP32-S3-LR1121-OLED-1.54, plus the M5Stack CardputerZero as a Linux `.deb`.
-- Install from the browser at https://oumike.github.io/scheff-m17/.
-- Browse and search the public M17 hostfile, star favorites, add reflectors by hand, and pick a module to link.
-- Push-to-talk with a green/red talk button, the current talker and recently heard stations, optional QRZ.com lookups and QRZ Logbook logging.
-- Set up on the device or from the built-in web page; back up settings to a file or the microSD card.
-- Signed over-the-air updates from this project's releases.
+- **Speaker boost:** a new Audio setting on the web config page makes received audio up to 24 dB louder, for boards whose speaker is quiet even at 100% volume. Loud peaks are rounded off gently instead of clipping. Works on every board and is kept in backups.
+- **No captive portal:** the setup hotspot no longer redirects your phone. Join it and browse to `http://192.168.4.1`.
+- **Waveshare OLED board:**
+  - The screen is the right way up.
+  - On the home screen BOOT turns the volume down and PWR turns it up.
+  - In menus the left button (BOOT) moves up, the right button (PWR) moves down, and MENU selects (hold to go back).
+  - A long reflector name or talker callsign scrolls across the screen.
+  - The Info page shows the full IP address.
+  - The board has no microSD slot, so the web page no longer offers SD card backups on it.
