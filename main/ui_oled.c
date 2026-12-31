@@ -56,7 +56,6 @@ static const char *TAG = "ui_oled";
 #define TICK_MS 1000
 #define OVERLAY_MS 1500
 #define NOTICE_MS 3000
-#define INFO_MS 10000
 #define MENU_IDLE_MS 30000
 #define COMBO_AP_MS 600000u
 #define SHIFT_MS 300000u        // burn-in shift period
@@ -127,7 +126,7 @@ static combo_t s_combo;
 static wifi_fallback_t s_fallback;
 static ap_mode_t s_ap_mode;
 static view_t s_view;
-static uint32_t s_combo_at, s_overlay_until, s_info_until, s_menu_at;
+static uint32_t s_combo_at, s_overlay_until, s_menu_at;
 static bool s_overlay_on, s_onboarded, s_panel_lit = true;
 static m17_status_t s_st;
 
@@ -738,7 +737,6 @@ static void menu_select(uint32_t now)
     case A_VOLUME: s_view = VIEW_VOLUME; break;
     case A_INFO:
         s_view = VIEW_INFO;
-        s_info_until = now + INFO_MS;
         break;
     case A_HOTSPOT: start_hotspot(now); break;
     case A_HOTSPOT_STOP:
@@ -826,7 +824,6 @@ static void on_event(btn_event_t ev, char which, uint32_t now)
         case 'M':
             if (ev == BTN_LONG) {
                 s_view = VIEW_INFO;
-                s_info_until = now + INFO_MS;
             } else {
                 menu_open(MENU_MAIN, 0);
             }
@@ -941,10 +938,6 @@ static void input_task(void *arg)
         on_event(ev_p, 'P', now);
 
         hotspots(now);
-        if (s_view == VIEW_INFO && (int32_t)(now - s_info_until) >= 0) {
-            s_view = VIEW_HOME;
-            mark_dirty();
-        }
         if ((s_view == VIEW_MENU || s_view == VIEW_VOLUME) && now - s_menu_at >= MENU_IDLE_MS) {
             s_view = VIEW_HOME;
             mark_dirty();
@@ -954,6 +947,8 @@ static void input_task(void *arg)
             mark_dirty();
         }
 
+        // Info stays up, and lit, until a button press closes it.
+        if (s_view == VIEW_INFO) oled_saver_hold(&s_saver, now);
         bool lit = oled_saver_lit(&s_saver, now);
         atomic_store(&s_lit, lit);
         if (lit != s_panel_lit) {

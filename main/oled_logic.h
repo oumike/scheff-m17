@@ -24,6 +24,9 @@ void oled_saver_init(oled_saver_t *s, uint32_t now_ms);
 void oled_saver_button(oled_saver_t *s, uint32_t now_ms);
 void oled_saver_receiving(oled_saver_t *s, bool receiving, uint32_t now_ms);
 void oled_saver_force_off(oled_saver_t *s);
+// Keeps the screen lit (call every poll) while something the user is reading is up,
+// unless they've turned the screen off.
+void oled_saver_hold(oled_saver_t *s, uint32_t now_ms);
 bool oled_saver_lit(oled_saver_t *s, uint32_t now_ms);
 
 typedef struct { bool down; uint32_t since; bool fired; } wifi_fallback_t;

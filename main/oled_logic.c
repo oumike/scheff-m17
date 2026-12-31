@@ -88,6 +88,11 @@ void oled_saver_force_off(oled_saver_t *s)
     s->lit = false;
 }
 
+void oled_saver_hold(oled_saver_t *s, uint32_t now_ms)
+{
+    if (!s->forced_off) s->button_at = now_ms;
+}
+
 bool oled_saver_lit(oled_saver_t *s, uint32_t now_ms)
 {
     s->lit = !s->forced_off &&

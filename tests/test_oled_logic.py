@@ -57,6 +57,17 @@ class OledLogicTests(unittest.TestCase):
             }
         """)
 
+    def test_hold_keeps_screen_lit_until_turned_off(self):
+        self.check(r"""
+            oled_saver_t s;
+            oled_saver_init(&s, 0);
+            for (uint32_t t = 0; t <= 300000; t += 1000) oled_saver_hold(&s, t);
+            assert(oled_saver_lit(&s, 300000 + 59999));
+            oled_saver_force_off(&s);
+            oled_saver_hold(&s, 300001);
+            assert(!oled_saver_lit(&s, 300002));
+        """)
+
     def test_busy_channel_cannot_hold_screen(self):
         self.check(r"""
             oled_saver_t s;
