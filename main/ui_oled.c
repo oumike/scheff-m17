@@ -5,8 +5,8 @@
 // Home:
 //   PTT   hold to talk (ptt.c); wakes the screen and leaves any menu
 //   MENU  the menu / long: Info
-//   BOOT  volume up / long: screen off
-//   PWR   volume down (held 3 s it is the hardware power switch)
+//   BOOT  volume down / long: screen off
+//   PWR   volume up (held 3 s it is the hardware power switch)
 //   MENU+BOOT held 3 s: the setup hotspot, for 10 minutes
 //
 // Menus (reflector, module, ...):
@@ -817,10 +817,10 @@ static void on_event(btn_event_t ev, char which, uint32_t now)
             break;
         case 'B':
             if (ev == BTN_LONG) oled_saver_force_off(&s_saver);
-            else change_volume(VOLUME_STEP, now);
+            else change_volume(-VOLUME_STEP, now);
             break;
         case 'P':
-            if (ev == BTN_SHORT) change_volume(-VOLUME_STEP, now);
+            if (ev == BTN_SHORT) change_volume(VOLUME_STEP, now);
             break;
         }
         break;

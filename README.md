@@ -141,8 +141,8 @@ The same applies to the Tanmatsu.
   | --- | --- | --- |
   | **PTT** | hold to talk; wakes the screen and leaves any menu | |
   | **MENU** | the menu (link a reflector from favourites, recent or the full list, then a module; unlink; volume) / hold: Info (IP, config URL, access code) | next / hold: 10 down |
-  | **BOOT** | volume up / hold: screen off | select / hold: back |
-  | **PWR** | volume down (held 3 s it switches the board off) | previous |
+  | **BOOT** | volume down / hold: screen off | select / hold: back |
+  | **PWR** | volume up (held 3 s it switches the board off) | previous |
 
 - The screen goes dark after 60 s without a button press; someone talking
   lights it. If Wi-Fi has had no address for 60 s, the setup hotspot comes up
