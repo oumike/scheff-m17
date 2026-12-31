@@ -9,7 +9,9 @@
     "categories": [
       "Radio & Comms"
     ],
-    "screenshots": [],
+    "screenshots": [
+      "store/screenshots/home.png"
+    ],
     "icon": "store/icon.png",
     "license": "GPL-3.0-or-later",
     "source_repo": "https://github.com/oumike/scheff-m17",

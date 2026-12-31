@@ -22,6 +22,10 @@ on:
         description: 'Released tag to submit, e.g. v0.2.0'
         type: string
         required: true
+      metadata_ref:
+        description: 'Branch or SHA for the store listing (app-builder.json, screenshots); default: the tag'
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -35,10 +39,10 @@ jobs:
     env:
       TAG: ${{ inputs.tag }}
     steps:
-      - name: Checkout the release tag
+      - name: Checkout the store listing
         uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ inputs.tag }}
+          ref: ${{ inputs.metadata_ref || format('refs/tags/{0}', inputs.tag) }}
           persist-credentials: false
 
       - name: Checkout czdev
