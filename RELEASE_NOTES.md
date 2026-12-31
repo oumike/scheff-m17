@@ -9,3 +9,4 @@ Louder audio, no captive portal, and a better Waveshare ESP32-S3-LR1121-OLED-1.5
   - A long reflector name or talker callsign scrolls across the screen.
   - The Info page shows the full IP address.
   - The board has no microSD slot, so the web page no longer offers SD card backups on it.
+- **CardputerZero:** the home header fits on one line, with the full callsign and icon-only buttons. The app is now submitted to the CardputerZero App Store with each release.
