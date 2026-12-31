@@ -493,18 +493,24 @@ void ui_home_show(void)
     #if UI_HW_KEYBOARD
         lv_obj_set_flex_align(actions, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
         lv_obj_set_style_pad_right(actions, LV_MAX(UI_STATUS_BAR_W - UI_PAD, 0), 0);
+        // One line, taking whatever the icon-only buttons leave.
         s_callsign = ui_title(actions, "");
+        lv_obj_set_width(s_callsign, 0);
         lv_obj_set_flex_grow(s_callsign, 1);
+        lv_label_set_long_mode(s_callsign, LV_LABEL_LONG_MODE_DOTS);
+    #define HEADER_BUTTON(icon, text) icon
+    #else
+    #define HEADER_BUTTON(icon, text) icon "  " text
     #endif
-        lv_obj_t *edit = ui_button(actions, LV_SYMBOL_EDIT "  Account", UI_COLOR_PANEL, edit_account_clicked, NULL);
+        lv_obj_t *edit = ui_button(actions, HEADER_BUTTON(LV_SYMBOL_EDIT, "Account"), UI_COLOR_PANEL, edit_account_clicked, NULL);
         lv_obj_set_size(edit, LV_SIZE_CONTENT, UI_EDIT_BUTTON_H);
         lv_obj_set_style_pad_hor(edit, UI_PAD * 2, 0);
         lv_obj_set_style_text_font(lv_obj_get_child(edit, 0), UI_FONT_SMALL, 0);
-        lv_obj_t *wifi = ui_button(actions, LV_SYMBOL_WIFI "  Wi-Fi", UI_COLOR_PANEL, edit_wifi_clicked, NULL);
+        lv_obj_t *wifi = ui_button(actions, HEADER_BUTTON(LV_SYMBOL_WIFI, "Wi-Fi"), UI_COLOR_PANEL, edit_wifi_clicked, NULL);
         lv_obj_set_size(wifi, LV_SIZE_CONTENT, UI_EDIT_BUTTON_H);
         lv_obj_set_style_pad_hor(wifi, UI_PAD * 2, 0);
         lv_obj_set_style_text_font(lv_obj_get_child(wifi, 0), UI_FONT_SMALL, 0);
-        lv_obj_t *refresh = ui_button(actions, LV_SYMBOL_REFRESH "  List", UI_COLOR_PANEL, refresh_clicked, NULL);
+        lv_obj_t *refresh = ui_button(actions, HEADER_BUTTON(LV_SYMBOL_REFRESH, "List"), UI_COLOR_PANEL, refresh_clicked, NULL);
         lv_obj_set_size(refresh, LV_SIZE_CONTENT, UI_EDIT_BUTTON_H);
         lv_obj_set_style_pad_hor(refresh, UI_PAD * 2, 0);
         lv_obj_set_style_text_font(lv_obj_get_child(refresh, 0), UI_FONT_SMALL, 0);
