@@ -436,7 +436,7 @@ static void draw_home(const m17_status_t *st, uint32_t now)
     if (st->ptt) snprintf(buf, sizeof(buf), "TX");
     else if (st->receiving) snprintf(buf, sizeof(buf), "%s", st->talker[0] ? st->talker : "RX");
     else if (st->state == M17_CONNECTING || atomic_load(&s_connecting)) snprintf(buf, sizeof(buf), "Linking");
-    else if (st->state == M17_CONNECTED) snprintf(buf, sizeof(buf), "%s", st->talker[0] ? st->talker : "Linked");
+    else if (st->state == M17_CONNECTED) snprintf(buf, sizeof(buf), "%s", st->talker[0] ? st->talker : "Online");
     else snprintf(buf, sizeof(buf), "--");
     const lv_font_t *font = strlen(buf) > 8 ? &lv_font_unscii_8 : &lv_font_unscii_16;
     lv_obj_set_style_text_font(s_big, font, 0);
